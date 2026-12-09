@@ -1,12 +1,12 @@
 # Manga Translator
 
-**Version 0.1.0 | Local-first Chrome / Brave extension prototype**
+**Version 0.3.0 | Experimental local-first Chrome / Brave extension**
 
-Translate visible comic panels in your browser. Manga Translator captures only the selected or detected visible region for processing, asks a locally running Ollama vision model to read and translate its text, and places editable overlays over the original artwork. No hosted translation service, paid credits, API key, or remote image-fetch endpoint is required. Internet is required for installation/model downloads and the manga website itself. Use only content you may lawfully access.
+Translate visible comic panels in your browser. Manga Translator uses original image pixels when the browser permits, otherwise captures the selected visible region, asks a locally running Ollama vision model to read and translate its text, and places editable overlays over the original artwork. No hosted translation service, paid credits, API key, or remote image-fetch endpoint is required. Internet is required for installation/model downloads and the manga website itself. Use only content you may lawfully access.
 
 ## Features
 - Translate visible images or manually drag a rectangle around dialogue.
-- Opt-in translation while scrolling (visible regions only; no offscreen chapter prefetch).
+- Opt-in translation while scrolling, including limited lookahead for browser-readable images.
 - Auto / Japanese / Korean / Chinese source and seven target languages.
 - Edit translated dialogue and bounding boxes; hide individual bubbles; toggle original artwork.
 - Optional glossary and short, in-tab dialogue context for names and continuity.
@@ -48,7 +48,7 @@ Chrome MV3 popup → active-tab reader controls → visible viewport capture
               editable, non-destructive DOM overlays
 ```
 
-`extension/` is plain HTML/CSS/JS with no npm build. `server/app.py` uses Python's standard HTTP server and Pillow to validate and resize image crops. The job API is asynchronous so long inference does not require a long-lived extension network request. One model inference runs at once; cache entries expire after one hour, capped at 64 results; completed jobs expire after 15 minutes. No original images or translations are saved to disk by this application. The extension stores the pairing token and preferences locally in Chrome. Previous dialogue is kept in tab memory and optionally supplied to the local model. Closing/reloading a tab discards edits. The local server is **not** hardened for public hosting; never expose its port or Ollama to the internet. Page scripts cannot legitimately use the authenticated API. See `RESEARCH.md` for the comparison and roadmap.
+`extension/` is plain HTML/CSS/JS with no npm build. `server/app.py` uses Python's standard HTTP server and Pillow to validate and resize image crops. The job API is asynchronous so long inference does not require a long-lived extension network request. One model inference runs at once; cache entries expire after one hour, capped at 64 results; completed jobs expire after 15 minutes. No original images or translations are saved to disk by default. The optional SQLite cache can store translated text and cleaned patches. The extension stores the pairing token and preferences locally in Chrome. Previous dialogue is kept in tab memory and optionally supplied to the local model. Closing/reloading a tab discards edits. The local server is **not** hardened for public hosting; never expose its port or Ollama to the internet. Page scripts cannot legitimately use the authenticated API. See `RESEARCH.md` for the comparison and roadmap.
 
 ## Validation
 ```
@@ -61,8 +61,22 @@ Tests use a mock vision response, not measured OCR/translation accuracy. The syn
 
 ## Known limitations
 - Local vision model estimates text boxes and translation; it can miss, hallucinate or misread text, especially tiny/vertical/stylised lettering. Use manual region selection and edit results. The 3B model is a starting point, not a claim of high translation accuracy.
-- White overlays cover text; no neural inpainting, original image modification or artwork-aware typesetting is implemented. Complex layouts and images obscured by other site UI may not align perfectly. Very long webtoons are processed in visible crops; there may be overlap or gaps between captures.
+- Conservative optional OpenCV cleanup is available on relatively uniform regions, with an experimental LaMa adapter. Complex backgrounds still fall back to overlays; neural inpainting is untested. Original image files are never overwritten. Long readable images use overlapping tiles; other images use visible captures. Placement can still be inaccurate.
 - No actual performance comparison with competitors, cloud hosting, account system, Chrome Web Store publishing, or persistent story database yet. This prototype requires Python and Ollama on the user's machine.
 
 ## Source distribution
 This project is published at https://github.com/sisn292/Manga-Translator. Never commit personal tokens or configuration. The repository is source distribution only; GitHub Pages does not run Python or Ollama. You must load the extension in the browser and run its local backend.
+
+## V3: experimental advanced engine
+
+- Browser-readable source images use overlapping 1,600-pixel tiles, prioritising the viewport and a limited lookahead. Images protected by browser origin rules fall back to visible-tab capture.
+- Optional PaddleOCR recognition, with Manga OCR cross-checks for Japanese when explicitly selected. Auto language and unavailable models fall back to the existing OCR path.
+- Reversible OpenCV cleanup patches on simple, uniform backgrounds; optional LaMa adapter with fallback. Complex backgrounds are not guaranteed to clean correctly.
+- Optional SQLite cache with seven-day TTL, 256-entry cap and clear-cache control. Disabled by default.
+- Overlapping region deduplication and improved reading-order instructions. The inference queue remains serial to avoid overloading local computers.
+
+### Optional advanced installation
+Use a separate Python 3.11 or 3.12 virtual environment for optional ML packages (Python 3.14 support varies). Install Pillow and OpenCV with `python -m pip install -r requirements.txt opencv-python`. Follow the official PaddleOCR CPU/GPU installation documentation before installing `paddleocr` and `manga-ocr`; weights may download on first use. In CMD, enable the experimental OCR path with `set MANGA_ADVANCED_OCR=1`, then run `python server\app.py`. Select Japanese, Korean or Chinese explicitly in the extension. OpenCV is used automatically when installed. Set `MANGA_CLEANUP=off` to disable it. LaMa is opt-in with `set MANGA_CLEANUP=lama` and requires a compatible `simple-lama-inpainting` installation; this integration has not been tested with real weights. To enable local result persistence, set `MANGA_CACHE_PATH` to a local SQLite filename; the cache can contain dialogue and cleaned image patches.
+
+### Validation performed
+20 Python unit tests passed in the local V3 build; JavaScript syntax checks passed. A separate real Tesseract run evaluated 1,000 generated horizontal text lines per language (3,000 total), using ten repeated phrases per language with font size, contrast and position varied. Exact normalized phrase matches: Japanese 1,000/1,000; Korean 999/1,000; simplified Chinese 980/1,000. This measures clean text recognition only, not neural OCR, comic layout detection, translation, or visual quality. See the downloadable V3 benchmark report for individual results. No real-comic corpus or IsManga benchmark has been run. No manga pages or competitor source code are distributed.
