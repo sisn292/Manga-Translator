@@ -28,6 +28,13 @@ Translate visible comic panels in your browser. Manga Translator captures only t
 
 The page must remain active for capture. New navigations require opening the extension again. On exceptionally long images, manual selection can help. Restarting the local server requires pairing again. Port 8766 is separate from InboxPilot's usual 8765.
 
+## Optional OCR-assisted translation (V2 experimental)
+Install Tesseract 5 using the [official installation guide](https://tesseract-ocr.github.io/tessdoc/Installation.html) and add the Japanese (jpn), Korean (kor), simplified Chinese (chi_sim), traditional Chinese (chi_tra) language data. Optional jpn_vert, kor_vert, chi_sim_vert and chi_tra_vert data enable a second vertical-text pass when the source language is explicitly selected. Confirm with `tesseract --list-langs`. On Windows, add Tesseract to PATH, install in the standard Program Files location, or set MANGA_TESSERACT to the executable path. Restart the local server. The extension automatically uses installed OCR data; without it the original vision-only pipeline still works.
+
+OCR extracts candidate lines, bounding boxes and confidence scores. Ollama checks these hints against the original crop and translates the dialogue. OCR is not a trusted source of instructions. The OCR stage has a bounded inference budget and does not upload images. This is a hybrid experimental engine, not a claim of improved end-to-end accuracy. It adds latency and does not implement dedicated bubble segmentation or inpainting.
+
+Local smoke test on 30 generated horizontal speech bubbles (five phrases per language, two font sizes): Japanese 3/10, Korean 8/10, Chinese 6/10 exact normalized phrase containment (17/30 total). These are OCR-only results, not translation accuracy; vertical lettering, real comic art, and IsManga have not been benchmarked. Original 14 backend tests passed locally with mocked Ollama. Run `python benchmarks/ocr_smoke.py --font PATH_TO_NOTO_SANS_CJK_REGULAR_TTC` to reproduce the synthetic test. The default path is for Linux.
+
 ## Design
 ```
 Chrome MV3 popup → active-tab reader controls → visible viewport capture
