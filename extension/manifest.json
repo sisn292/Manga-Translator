@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Manga Translator",
+  "version": "0.1.0",
+  "description": "Private, editable AI translation overlays for manga, manhwa and manhua. Local Ollama server required.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8766/*"
+  ],
+  "action": {
+    "default_title": "Manga Translator",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}
