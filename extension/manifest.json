@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Manga Translator",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Private, editable AI translation overlays for manga, manhwa and manhua. Local Ollama server required.",
   "permissions": [
     "activeTab",
