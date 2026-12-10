@@ -28,3 +28,6 @@ Native Tesseract on a user-supplied Chinese manga screenshot: sparse whole-page 
 
 ## V14 changes
 Adds a vertical-model page pass for Japanese/Chinese, targeted bubble OCR at higher resolution, tight text-coordinate masks, small/edge-connected bubble recovery, duplicate suppression, and rejected-attempt reporting. The candidate cap is 40 per crop, not 18. OCR remains Tesseract, not a trained manga detector or specialist neural OCR; the second page pass may increase latency. No promise of complete page coverage or faster speed. Browser benchmarking is required. For best results choose the original language rather than Auto.
+
+### V14.1 worker hotfix
+Guard against submitting an OCR job to a terminated worker, handle asynchronous worker message failures, and pass pre-encoded image bytes rather than a canvas to OCR. This targets the reported `Cannot read properties of null (reading 'postMessage')` crash. Syntax validation only; live browser reproduction is still required.
