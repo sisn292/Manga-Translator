@@ -11,8 +11,8 @@ const root=path.dirname(fileURLToPath(import.meta.url)), dest=path.join(root,'ne
 const temp=await fs.mkdtemp(path.join(os.tmpdir(),'manga-neural-'));
 await fs.mkdir(dest,{recursive:true});
 await fs.writeFile(path.join(dest,'ready.json'),'{"ready":false}\n');
-const hashes={};
-async function download(url,file,max=240*1024*1024){console.log('Downloading '+file);const res=await fetch(url,{redirect:'follow',signal:AbortSignal.timeout(240000)});if(!res.ok)throw Error('Download failed: '+res.status+' '+url);const bytes=Buffer.from(await res.arrayBuffer());if(bytes.length<100||bytes.length>max||bytes.subarray(0,100).toString().includes('git-lfs.github.com'))throw Error('Invalid asset '+file);hashes[file]=createHash('sha256').update(bytes).digest('hex');await fs.writeFile(path.join(dest,file),bytes);return bytes}
+const hashes={},installed={ready:false,manga:false,paddle:false,lama:false};
+async function download(url,file,max=240*1024*1024,expected=null){console.log('Downloading '+file);const res=await fetch(url,{redirect:'follow',signal:AbortSignal.timeout(240000)});if(!res.ok)throw Error('Download failed: '+res.status+' '+url);const bytes=Buffer.from(await res.arrayBuffer());if(bytes.length<100||bytes.length>max||bytes.subarray(0,100).toString().includes('git-lfs.github.com'))throw Error('Invalid asset '+file);hashes[file]=createHash('sha256').update(bytes).digest('hex');if(expected&&hashes[file]!==expected)throw Error('SHA256 mismatch for '+file);await fs.writeFile(path.join(dest,file),bytes);return bytes}
 try{
  console.log('Installing pinned ONNX Runtime Web and YAML parser (setup only)…');
  const args=['install','--ignore-scripts','--no-audit','--no-fund','--save-exact','onnxruntime-web@1.22.0','js-yaml@4.1.0'];
@@ -25,17 +25,25 @@ try{
  for(const name of await fs.readdir(dist))if(name.endsWith('.wasm')||name.endsWith('.mjs'))await fs.copyFile(path.join(dist,name),path.join(runtime,name));
  await fs.access(path.join(runtime,'ort.wasm.min.mjs'));
  for(const name of ['LICENSE','ThirdPartyNotices.txt'])try{await fs.copyFile(path.join(ortDir,name),path.join(runtime,name))}catch{}
+ // Model publisher URLs; known binary hashes are pinned for detector and Manga OCR.
  const base='https://huggingface.co/PaddlePaddle/';
- for(const [key,model] of [['cjk','PP-OCRv5_mobile_rec_onnx'],['ko','korean_PP-OCRv5_mobile_rec_onnx']]){
+ await download('https://huggingface.co/ogkalu/comic-text-and-bubble-detector/resolve/main/detector-v4-s_int8.onnx','detector.onnx',30*1024*1024,'5fe9e4f576e49d4e7e8b0e029d6d3cdc252abd4694113e1cae120e62c931ea79');
+ installed.ready=true;
+ async function save(){await fs.writeFile(path.join(dest,'ready.json'),JSON.stringify({...installed,runtime:'1.22.0',hashes},null,2)+'\n')}
+ await save();
+ try{for(const [key,model] of [['cjk','PP-OCRv5_mobile_rec_onnx'],['ko','korean_PP-OCRv5_mobile_rec_onnx']]){
   const url=base+model+'/resolve/main/';
   const config=yaml.load((await download(url+'inference.yml',key+'.yml',8*1024*1024)).toString('utf8'));
   const dict=config?.PostProcess?.character_dict;if(!Array.isArray(dict)||dict.length<100||config.PostProcess.name!=='CTCLabelDecode')throw Error('Unsupported model config '+model);
-  await fs.writeFile(path.join(dest,key+'.json'),JSON.stringify(dict));
-  await download(url+'inference.onnx',key+'.onnx');
- }
- // Original model author; quantized export with images/orig_target_sizes inputs.
- await download('https://huggingface.co/ogkalu/comic-text-and-bubble-detector/resolve/main/detector-v4-s_int8.onnx','detector.onnx');
- await fs.writeFile(path.join(dest,'ready.json'),JSON.stringify({ready:true,runtime:'1.22.0',hashes},null,2)+'\n');
- console.log('Model files installed. Reload the unpacked Chrome extension. Local neural inference is experimental.');
+  await fs.writeFile(path.join(dest,key+'.json'),JSON.stringify(dict));await download(url+'inference.onnx',key+'.onnx');
+ }installed.paddle=true;await save()}catch(e){console.warn('PaddleOCR not installed: '+e.message)}
+ try{const url='https://huggingface.co/onnx-community/manga-ocr-base-ONNX/resolve/main/';
+ await download(url+'config.json','manga-config.json',1024*1024);
+ await download('https://huggingface.co/kha-white/manga-ocr-base/resolve/main/vocab.txt','manga-vocab.txt',1024*1024);
+ await download(url+'onnx/encoder_model_quantized.onnx','manga-encoder.onnx',120*1024*1024,'ddd1af56963093795705fa38da6ce7e6567d1658e7c7359db7e13fcd37dbf279');
+ await download(url+'onnx/decoder_model_quantized.onnx','manga-decoder.onnx',60*1024*1024,'2e7177d2b0a59f1c612b694ed70c13971bee765cc2b2bc7bc9376e4753652f27');
+ installed.manga=true;await save()}catch(e){console.warn('Manga OCR not installed: '+e.message)}
+ if(process.argv.includes('--art'))try{await download('https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx','lama.onnx',350*1024*1024);installed.lama=true;await save()}catch(e){console.warn('LaMa not installed: '+e.message)}
+ console.log('Installed files:',JSON.stringify(installed));console.log('Reload the unpacked extension in chrome://extensions. Open Neural model test in the extension popup to check actual local inference. File readiness is not an inference test.');if(!installed.paddle||!installed.manga||(process.argv.includes('--art')&&!installed.lama))process.exitCode=1;
 }catch(e){console.error(e.message);process.exitCode=1;console.error('The original Tesseract engine remains available.');}
 finally{await fs.rm(temp,{recursive:true,force:true})}
