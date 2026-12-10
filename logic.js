@@ -73,6 +73,8 @@ function balloonMask(data,w,h,seed,inkBoxes=[]){
  for(let y=0;y<h;y++){for(let x=0;x<w;x++)hist[x]=safe[y*w+x]?hist[x]+1:0;stack.length=0;for(let x=0;x<=w;x++){const v=x===w?0:hist[x];while(stack.length&&hist[stack[stack.length-1]]>v){const i=stack.pop(),hh=hist[i],l=stack.length?stack[stack.length-1]+1:0,r=x,t=y-hh+1,b=y+1,ww=r-l;if(ww<12||hh<12)continue;const dist=Math.abs((l+r)/2-w/2)/w+Math.abs((t+b)/2-h/2)/h;const value=ww*hh*(1-Math.min(.5,dist*.6))*Math.min(1,ww/hh*2.5);if(value>score){score=value;best=[l,t,r,b]}}if(x<w)stack.push(x)}}
  if(!best)return null;const inset=Math.max(2,Math.round(Math.min(best[2]-best[0],best[3]-best[1])*.045));const rect=[best[0]+inset,best[1]+inset,best[2]-inset,best[3]-inset];if(rect[2]-rect[0]<10||rect[3]-rect[1]<10)return null;return {pixels,rect,color,coverage}
 }
+function validOCRBox(b,min=3){return Array.isArray(b)&&b.length===4&&b.every(Number.isFinite)&&b[2]-b[0]>=min&&b[3]-b[1]>=min}
+function allowLooseReading(raw,source,manual=false){const a=accept(raw,source,false);if(!a)return false;if(manual)return true;const glyphs=(a.text.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]/gu)||[]).length;return glyphs>=3&&a.confidence>=65}
 function recognitionScore(raw,source,uncertain=false){const a=accept(raw,source,uncertain);if(!a)return -1;const n=(a.text.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]/gu)||[]).length;return a.confidence+Math.min(18,n*2)-(a.uncertain?10:0)}
 function chooseReading(readings,source,uncertain=false){return readings.filter(x=>recognitionScore(x.raw,source,uncertain)>=0).sort((a,b)=>recognitionScore(b.raw,source,uncertain)-recognitionScore(a.raw,source,uncertain))}
 function interiorInk(data,w,h,seed){
@@ -91,5 +93,5 @@ function coversInk(boxes,ink){if(!ink||!boxes?.length)return false;const b=union
 // Treat missing lines in a speech bubble as unresolved rather than independently
 // translating them and erasing parts of the same speech bubble.
 function belongsToBubble(line,candidate){const a=line.box,b=candidate.crop;const x=(a[0]+a[2])/2,y=(a[1]+a[3])/2;return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&overlapSmall(a,b)>.6}
-const MangaLogic={coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,balloonMask,recognitionScore,chooseReading,exampleCount:examples.size,generatedCounts,dialogueCounts};
+const MangaLogic={validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,balloonMask,recognitionScore,chooseReading,exampleCount:examples.size,generatedCounts,dialogueCounts};
 if(typeof module!=='undefined')module.exports=MangaLogic;
