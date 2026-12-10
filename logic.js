@@ -4,10 +4,10 @@ function boxes(data,w,h){
  for(let i=0;i<n;i++){const k=i*4;bright[i]=Math.min(data[k],data[k+1],data[k+2])>=218&&data[k+3]>=230?1:0;}
  for(let k=0;k<n;k++){if(!bright[k]||seen[k])continue;let head=0,tail=1,x0=w,y0=h,x1=0,y1=0;q[0]=k;seen[k]=1;
  while(head<tail){const i=q[head++],x=i%w,y=(i/w)|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);const ns=[x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1];for(const j of ns){if(j>=0&&bright[j]&&!seen[j]){seen[j]=1;q[tail++]=j}}}
- const bw=x1-x0+1,bh=y1-y0+1,a=bw*bh;if(x0<2||y0<2||x1>=w-2||y1>=h-2||bw<18||bh<22||a<n*.00045||a>n*.40||bw/bh>6||bh/bw>6||tail/a<.32||tail/a>.995)continue;
+ const bw=x1-x0+1,bh=y1-y0+1,a=bw*bh;const edges=Number(x0<2)+Number(y0<2)+Number(x1>=w-2)+Number(y1>=h-2);if(edges>1||bw<18||bh<22||a<n*.00045||a>n*(edges?.68:.48)||bw/w>.92||bh/h>.98||bw/bh>6||bh/bw>6||tail/a<.32||tail/a>.995)continue;
  const l=Math.ceil(x0+bw*.14),r=Math.floor(x1-bw*.14),t=Math.ceil(y0+bh*.13),b=Math.floor(y1-bh*.13);let ink=0,light=0,total=0;
  for(let y=t;y<=b;y++)for(let x=l;x<=r;x++){const i=y*w+x,j=i*4;total++;if(bright[i])light++;if(Math.max(data[j],data[j+1],data[j+2])<125)ink++}
- if(!total||ink/total<.0012||ink/total>.30||light/total<.60)continue;out.push({box:[l,t,r+1,b+1],crop:[x0,y0,x1+1,y1+1],seed:[k%w-x0,((k/w)|0)-y0]})
+ if(!total||ink/total<.0012||ink/total>.30||light/total<.60)continue;out.push({box:[l,t,r+1,b+1],crop:[x0,y0,x1+1,y1+1],seed:[k%w-x0,((k/w)|0)-y0],clipped:edges===1})
  }
  return out.sort((a,b)=>a.box[1]-b.box[1]||a.box[0]-b.box[0]).slice(0,40)
 }
@@ -53,7 +53,7 @@ function balloonMask(data,w,h,seed,inkBoxes=[]){
  const visited=new Uint8Array(n);for(let i=0;i<n;i++)if(filled[i]&&!mask[i]&&!visited[i]){head=0;tail=1;queue[0]=i;visited[i]=1;while(head<tail){const q=queue[head++],x=q%w,y=(q/w)|0;for(const j of [x?q-1:-1,x<w-1?q+1:-1,y?q-w:-1,y<h-1?q+w:-1])if(j>=0&&filled[j]&&!mask[j]&&!visited[j]){visited[j]=1;queue[tail++]=j}}if(tail>count*.075)return null}
  const margin=Math.max(1,Math.min(4,Math.round(Math.min(w,h)*.018))),safe=new Uint8Array(n),pixels=new Uint8ClampedArray(n*4);let dark=0,covered=0,kept=0;
  for(let y=margin;y<h-margin;y++)for(let x=margin;x<w-margin;x++){const i=y*w+x;if(!filled[i])continue;let ok=true;for(let dy=-margin;dy<=margin&&ok;dy++)for(let dx=-margin;dx<=margin;dx++)if(!filled[i+dy*w+dx]){ok=false;break}if(!ok)continue;safe[i]=1;kept++;const k=i*4;pixels[k]=color[0];pixels[k+1]=color[1];pixels[k+2]=color[2];pixels[k+3]=255;if(!mask[i]&&Math.min(data[k],data[k+1],data[k+2])<175){dark++;if(inkBoxes.some(b=>x>=b[0]-3&&x<b[2]+3&&y>=b[1]-3&&y<b[3]+3))covered++}}
- if(kept<n*.24||dark<3)return null;const coverage=covered/dark;if(!inkBoxes.length||coverage<.85)return null;
+ if(kept<n*.24||dark<3)return null;const coverage=covered/dark;if(!inkBoxes.length||coverage<.97)return null;
  const hist=new Int32Array(w),stack=[];let best=null,score=0;
  for(let y=0;y<h;y++){for(let x=0;x<w;x++)hist[x]=safe[y*w+x]?hist[x]+1:0;stack.length=0;for(let x=0;x<=w;x++){const v=x===w?0:hist[x];while(stack.length&&hist[stack[stack.length-1]]>v){const i=stack.pop(),hh=hist[i],l=stack.length?stack[stack.length-1]+1:0,r=x,t=y-hh+1,b=y+1,ww=r-l;if(ww<12||hh<12)continue;const dist=Math.abs((l+r)/2-w/2)/w+Math.abs((t+b)/2-h/2)/h;const value=ww*hh*(1-Math.min(.5,dist*.6))*Math.min(1,ww/hh*2.5);if(value>score){score=value;best=[l,t,r,b]}}if(x<w)stack.push(x)}}
  if(!best)return null;const inset=Math.max(2,Math.round(Math.min(best[2]-best[0],best[3]-best[1])*.045));const rect=[best[0]+inset,best[1]+inset,best[2]-inset,best[3]-inset];if(rect[2]-rect[0]<10||rect[3]-rect[1]<10)return null;return {pixels,rect,color,coverage}
@@ -70,5 +70,11 @@ function interiorInk(data,w,h,seed){
  if(tail>area*.075)return null;if(dark>=2)components.push([x0,y0,x1+1,y1+1])}
  if(!components.length||components.length>250)return null;const b=union(components),bw=b[2]-b[0],bh=b[3]-b[1];if(bw<3||bh<3||bw*bh>n*.66)return null;return padBox(b,w,h)
 }
-const MangaLogic={interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,balloonMask,recognitionScore,chooseReading,exampleCount:examples.size};
+// Compare the recognised text rectangle with independently detected ink extents.
+// This is a geometry check, not a claim that OCR read every character correctly.
+function coversInk(boxes,ink){if(!ink||!boxes?.length)return false;const b=union(boxes),w=ink[2]-ink[0],h=ink[3]-ink[1];if(w<=0||h<=0)return false;const pad=Math.max(3,Math.min(w,h)*.08);return b[0]<=ink[0]+pad&&b[1]<=ink[1]+pad&&b[2]>=ink[2]-pad&&b[3]>=ink[3]-pad}
+// Treat missing lines in a speech bubble as unresolved rather than independently
+// translating them and erasing parts of the same speech bubble.
+function belongsToBubble(line,candidate){const a=line.box,b=candidate.crop;const x=(a[0]+a[2])/2,y=(a[1]+a[3])/2;return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&overlapSmall(a,b)>.6}
+const MangaLogic={coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,balloonMask,recognitionScore,chooseReading,exampleCount:examples.size};
 if(typeof module!=='undefined')module.exports=MangaLogic;
