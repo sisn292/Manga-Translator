@@ -7,9 +7,9 @@ function boxes(data,w,h){
  const bw=x1-x0+1,bh=y1-y0+1,a=bw*bh;const edges=Number(x0<2)+Number(y0<2)+Number(x1>=w-2)+Number(y1>=h-2);if(edges>1||bw<18||bh<22||a<n*.00045||a>n*(edges?.68:.48)||bw/w>.92||bh/h>.98||bw/bh>6||bh/bw>6||tail/a<.32||tail/a>.995)continue;
  const l=Math.ceil(x0+bw*.14),r=Math.floor(x1-bw*.14),t=Math.ceil(y0+bh*.13),b=Math.floor(y1-bh*.13);let ink=0,light=0,total=0;
  for(let y=t;y<=b;y++)for(let x=l;x<=r;x++){const i=y*w+x,j=i*4;total++;if(bright[i])light++;if(Math.max(data[j],data[j+1],data[j+2])<125)ink++}
- if(!total||ink/total<.0012||ink/total>.30||light/total<.60)continue;out.push({box:[l,t,r+1,b+1],crop:[x0,y0,x1+1,y1+1],seed:[k%w-x0,((k/w)|0)-y0],clipped:edges===1})
+ if(!total||ink/total<.0012||ink/total>.30||light/total<.60)continue;out.push({box:[l,t,r+1,b+1],crop:[x0,y0,x1+1,y1+1],seed:[k%w-x0,((k/w)|0)-y0],clipped:edges===1,fill:tail/a,inkDensity:ink/total})
  }
- return out.sort((a,b)=>a.box[1]-b.box[1]||a.box[0]-b.box[0]).slice(0,40)
+ return out.sort((a,b)=>candidateScore(b)-candidateScore(a)).slice(0,120)
 }
 
 function language(t,source){if(source==='Japanese')return 'ja';if(source==='Korean')return 'ko';if(source==='Chinese')return 'zh';if(source==='Traditional Chinese')return 'zh-Hant';if(/[\uac00-\ud7a3]/u.test(t))return 'ko';if(/[\u3040-\u30ff]/u.test(t))return 'ja';if(/[\u3400-\u9fff]/u.test(t))return 'zh';return null}
@@ -95,6 +95,20 @@ function validOCRBox(b,min=3){return Array.isArray(b)&&b.length===4&&b.every(Num
 function allowLooseReading(raw,source,manual=false){const a=accept(raw,source,false);if(!a)return false;if(manual)return true;const glyphs=(a.text.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]/gu)||[]).length;return glyphs>=3&&a.confidence>=65}
 function recognitionScore(raw,source,uncertain=false){const a=accept(raw,source,uncertain);if(!a)return -1;const n=(a.text.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]/gu)||[]).length;return a.confidence+Math.min(18,n*2)-(a.uncertain?10:0)}
 function chooseReading(readings,source,uncertain=false){return readings.filter(x=>recognitionScore(x.raw,source,uncertain)>=0).sort((a,b)=>recognitionScore(b.raw,source,uncertain)-recognitionScore(a.raw,source,uncertain))}
+// Prefer plausible filled balloons, not whichever artwork happens to be at the top.
+function candidateScore(p){const b=p.crop,w=b[2]-b[0],h=b[3]-b[1];return (p.neuralOnly?12:0)+(p.ink?40:0)+Math.min(10,Math.sqrt(w*h)/12)+8*Math.max(0,1-Math.abs((p.fill??.68)-.72)/.4)+(p.clipped?0:2)}
+function prioritizeCandidates(items,limit=40){return [...items].sort((a,b)=>candidateScore(b)-candidateScore(a)).slice(0,limit)}
+// Split a tight text rectangle into vertical columns by its ink projection.
+// Each column must look like a vertical line, not a random narrow mark.
+function verticalColumns(data,w,h){
+ if(w<5||h<12||data.length!==w*h*4||w*h>1000000)return [];
+ const counts=new Uint32Array(w);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=(y*w+x)*4;if(Math.max(data[k],data[k+1],data[k+2])<155)counts[x]++}
+ const runs=[];let start=-1;for(let x=0;x<=w;x++){const on=x<w&&counts[x]>=Math.max(1,Math.floor(h*.012));if(on&&start<0)start=x;if(!on&&start>=0){runs.push([start,x]);start=-1}}
+ const merged=[];for(const run of runs){const prev=merged.at(-1);if(prev&&run[0]-prev[1]<=Math.max(1,Math.floor(h*.018)))prev[1]=run[1];else merged.push(run)}
+ const boxes=[];for(const [x0,x1] of merged){let y0=h,y1=-1,ink=0;for(let y=0;y<h;y++)for(let x=x0;x<x1;x++){const k=(y*w+x)*4;if(Math.max(data[k],data[k+1],data[k+2])<155){y0=Math.min(y0,y);y1=Math.max(y1,y);ink++}}const cw=x1-x0,ch=y1-y0+1;if(cw<3||ch<Math.max(12,cw*1.55)||ink<8)continue;boxes.push([x0,y0,x1,y1+1])}
+ if(!boxes.length||boxes.length>9)return [];const total=counts.reduce((a,b)=>a+b,0);let used=0;for(const b of boxes)for(let x=b[0];x<b[2];x++)used+=counts[x];if(used<total*.90)return [];
+ return boxes.sort((a,b)=>b[0]-a[0]);
+}
 function interiorInk(data,w,h,seed){
  const n=w*h;if(n<100||n>1800000||data.length!==n*4||!seed)return null;const sx=seed[0]|0,sy=seed[1]|0;if(sx<0||sx>=w||sy<0||sy>=h)return null;const st=sy*w+sx,k=st*4,base=[data[k],data[k+1],data[k+2]];if(Math.min(...base)<195)return null;
  const mask=new Uint8Array(n),outside=new Uint8Array(n),seen=new Uint8Array(n),q=new Int32Array(n);let head=0,tail=1;q[0]=st;mask[st]=1;const neighbors=i=>{const x=i%w,y=(i/w)|0;return [x?i-1:-1,x<w-1?i+1:-1,y?i-w:-1,y<h-1?i+w:-1]};
@@ -111,5 +125,5 @@ function coversInk(boxes,ink){if(!ink||!boxes?.length)return false;const b=union
 // Treat missing lines in a speech bubble as unresolved rather than independently
 // translating them and erasing parts of the same speech bubble.
 function belongsToBubble(line,candidate){const a=line.box,b=candidate.crop;const x=(a[0]+a[2])/2,y=(a[1]+a[3])/2;return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&overlapSmall(a,b)>.6}
-const MangaLogic={validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
+const MangaLogic={candidateScore,prioritizeCandidates,verticalColumns,validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
 if(typeof module!=='undefined')module.exports=MangaLogic;
