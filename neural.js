@@ -2,7 +2,7 @@
 /* Optional local ONNX models. No image or dialogue is transmitted. */
 const MangaNeural=(()=>{
  const root=p=>chrome.runtime.getURL('neural/'+p);
- let initialization=null, disabled=false, ort=null, detector=null, pack=null, manga=null, lama=null;const recognizers=new Map();
+ let initialization=null,scanPending=null, disabled=false, ort=null, detector=null, pack=null, manga=null, lama=null;const recognizers=new Map();
  async function json(p){const r=await fetch(root(p));if(!r.ok)throw Error('Missing local model file '+p);return r.json()}
  async function init(){if(disabled)return false;if(!initialization)initialization=(async()=>{const status=await json('ready.json');if(status?.ready!==true)return false;pack=status;ort=await import(root('runtime/ort.wasm.min.mjs'));ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=root('runtime/');detector=await ort.InferenceSession.create(root('detector.onnx'),{executionProviders:['wasm']});if(!detector.inputNames.includes('images')||!detector.inputNames.includes('orig_target_sizes'))throw Error('Unsupported detector inputs');return true})().catch(e=>{disabled=true;console.warn('Optional neural engine unavailable:',e.message);return false});return initialization}
  function abort(signal){if(signal?.aborted)throw Error('Stopped')}
@@ -43,6 +43,6 @@ const MangaNeural=(()=>{
  // column/reflow path. All rows must be read before returning an aggregate.
  const boxes=horizontalLines(c,b);if(!boxes.length||boxes.length>10)return null;const parts=[];for(const box of boxes){abort(signal);try{const r=await recognize(c,box,source,signal);if(!r||r.confidence<60||!MangaLogic.accept(r,source,false))return null;parts.push({...r,box,vertical:false})}catch(e){abort(signal);return null}}return {...MangaLogic.assemble(parts,false),engine:'PaddleOCR',lines:parts}
  }
- async function scan(c,source,signal){if(!await init())return null;const all=await detect(c,signal);return {bubbles:all.filter(x=>x.label===0),texts:all.filter(x=>x.label===1),free:all.filter(x=>x.label===2),lines:[],manga:!!pack.manga,lama:!!pack.lama}}
+ async function scan(c,source,signal){if(!await init())return null;if(scanPending)return null;const pending=detect(c,signal);scanPending=pending;let all;try{all=await pending}finally{if(scanPending===pending)scanPending=null}return {bubbles:all.filter(x=>x.label===0),texts:all.filter(x=>x.label===1),free:all.filter(x=>x.label===2),lines:[],manga:!!pack.manga,lama:!!pack.lama}}
  return {scan,readRegion,restore,disable(){disabled=true},decode,detections,horizontalLines,greedy};
 })();
