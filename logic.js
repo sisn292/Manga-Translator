@@ -4,12 +4,12 @@ function boxes(data,w,h){
  for(let i=0;i<n;i++){const k=i*4;bright[i]=Math.min(data[k],data[k+1],data[k+2])>=218&&data[k+3]>=230?1:0;}
  for(let k=0;k<n;k++){if(!bright[k]||seen[k])continue;let head=0,tail=1,x0=w,y0=h,x1=0,y1=0;q[0]=k;seen[k]=1;
  while(head<tail){const i=q[head++],x=i%w,y=(i/w)|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);const ns=[x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1];for(const j of ns){if(j>=0&&bright[j]&&!seen[j]){seen[j]=1;q[tail++]=j}}}
- const bw=x1-x0+1,bh=y1-y0+1,a=bw*bh;const edges=Number(x0<2)+Number(y0<2)+Number(x1>=w-2)+Number(y1>=h-2);if(edges>1||bw<18||bh<22||a<n*.00045||a>n*(edges?.68:.48)||bw/w>.92||bh/h>.98||bw/bh>6||bh/bw>6||tail/a<.32||tail/a>.995)continue;
+ const bw=x1-x0+1,bh=y1-y0+1,a=bw*bh;const edges=Number(x0<2)+Number(y0<2)+Number(x1>=w-2)+Number(y1>=h-2);if(edges>1||bw<18||bh<22||a<n*.00045||a>n*(edges?.82:.55)||bw/w>(edges?.98:.92)||bh/h>(edges?.995:.98)||bw/bh>6||bh/bw>6||tail/a<.32||tail/a>.995)continue;
  const l=Math.ceil(x0+bw*.14),r=Math.floor(x1-bw*.14),t=Math.ceil(y0+bh*.13),b=Math.floor(y1-bh*.13);let ink=0,light=0,total=0;
  for(let y=t;y<=b;y++)for(let x=l;x<=r;x++){const i=y*w+x,j=i*4;total++;if(bright[i])light++;if(Math.max(data[j],data[j+1],data[j+2])<125)ink++}
  if(!total||ink/total<.0012||ink/total>.30||light/total<.60)continue;out.push({box:[l,t,r+1,b+1],crop:[x0,y0,x1+1,y1+1],seed:[k%w-x0,((k/w)|0)-y0],clipped:edges===1,fill:tail/a,inkDensity:ink/total})
  }
- return out.sort((a,b)=>candidateScore(b)-candidateScore(a)).slice(0,120)
+ return out.sort((a,b)=>candidateScore(b)-candidateScore(a)).slice(0,160)
 }
 
 function language(t,source){if(source==='Japanese')return 'ja';if(source==='Korean')return 'ko';if(source==='Chinese')return 'zh';if(source==='Traditional Chinese')return 'zh-Hant';if(/[\uac00-\ud7a3]/u.test(t))return 'ko';if(/[\u3040-\u30ff]/u.test(t))return 'ja';if(/[\u3400-\u9fff]/u.test(t))return 'zh';return null}
@@ -83,10 +83,18 @@ function balloonMask(data,w,h,seed,inkBoxes=[]){
  head=tail=0;const push=i=>{if(!mask[i]&&!exterior[i]){exterior[i]=1;queue[tail++]=i}};for(let x=0;x<w;x++){push(x);push((h-1)*w+x)}for(let y=0;y<h;y++){push(y*w);push(y*w+w-1)}
  while(head<tail){const i=queue[head++],x=i%w,y=(i/w)|0;for(const j of [x?i-1:-1,x<w-1?i+1:-1,y?i-w:-1,y<h-1?i+w:-1])if(j>=0)push(j)}
  const filled=new Uint8Array(n);let holes=0;for(let i=0;i<n;i++)if(!exterior[i]){filled[i]=1;if(!mask[i])holes++}if(holes<3||holes>count*.45)return null;
- const visited=new Uint8Array(n);for(let i=0;i<n;i++)if(filled[i]&&!mask[i]&&!visited[i]){head=0;tail=1;queue[0]=i;visited[i]=1;while(head<tail){const q=queue[head++],x=q%w,y=(q/w)|0;for(const j of [x?q-1:-1,x<w-1?q+1:-1,y?q-w:-1,y<h-1?q+w:-1])if(j>=0&&filled[j]&&!mask[j]&&!visited[j]){visited[j]=1;queue[tail++]=j}}if(tail>count*.075)return null}
- const margin=Math.max(1,Math.min(4,Math.round(Math.min(w,h)*.018))),safe=new Uint8Array(n),pixels=new Uint8ClampedArray(n*4);let dark=0,covered=0,kept=0;
- for(let y=margin;y<h-margin;y++)for(let x=margin;x<w-margin;x++){const i=y*w+x;if(!filled[i])continue;let ok=true;for(let dy=-margin;dy<=margin&&ok;dy++)for(let dx=-margin;dx<=margin;dx++)if(!filled[i+dy*w+dx]){ok=false;break}if(!ok)continue;safe[i]=1;kept++;const k=i*4;pixels[k]=color[0];pixels[k+1]=color[1];pixels[k+2]=color[2];pixels[k+3]=255;if(!mask[i]&&Math.min(data[k],data[k+1],data[k+2])<175){dark++;if(inkBoxes.some(b=>x>=b[0]-3&&x<b[2]+3&&y>=b[1]-3&&y<b[3]+3))covered++}}
- if(kept<n*.24||dark<3)return null;const coverage=covered/dark;if(!inkBoxes.length||coverage<.95)return null;
+ const visited=new Uint8Array(n),holesMask=new Uint8Array(n);let totalDark=0,totalCovered=0;const recognized=(x,y)=>inkBoxes.some(b=>x>=b[0]-3&&x<b[2]+3&&y>=b[1]-3&&y<b[3]+3);
+ for(let i=0;i<n;i++)if(filled[i]&&!mask[i]&&!visited[i]){head=0;tail=1;queue[0]=i;visited[i]=1;while(head<tail){const q=queue[head++],x=q%w,y=(q/w)|0;for(const j of [x?q-1:-1,x<w-1?q+1:-1,y?q-w:-1,y<h-1?q+w:-1])if(j>=0&&filled[j]&&!mask[j]&&!visited[j]){visited[j]=1;queue[tail++]=j}}if(tail>count*.075)return null;let dark=0,covered=0;for(let j=0;j<tail;j++){const k=queue[j];holesMask[k]=1;const p=k*4;if(Math.min(data[p],data[p+1],data[p+2])<175){dark++;if(recognized(k%w,(k/w)|0))covered++}}// An unread second line must not be erased, even if the first line dominates pixel counts.
+ if(dark>=3&&covered/dark<.90)return null;totalDark+=dark;totalCovered+=covered}
+ if(!inkBoxes.length||totalDark<3||totalCovered/totalDark<.97)return null;
+ const margin=Math.max(1,Math.min(4,Math.round(Math.min(w,h)*.018))),safe=new Uint8Array(n),pixels=new Uint8ClampedArray(n*4);let kept=0;
+ for(let y=margin;y<h-margin;y++)for(let x=margin;x<w-margin;x++){const i=y*w+x;if(!filled[i])continue;let ok=true;for(let dy=-margin;dy<=margin&&ok;dy++)for(let dx=-margin;dx<=margin;dx++)if(!filled[i+dy*w+dx]){ok=false;break}if(!ok)continue;safe[i]=1;kept++;const k=i*4;pixels[k]=color[0];pixels[k+1]=color[1];pixels[k+2]=color[2];pixels[k+3]=255}
+ // Enclosed lettering can sit close to an irregular bubble border. Fill the holes
+ // without extending the mask through the outline into surrounding artwork.
+ for(let i=0;i<n;i++)if(holesMask[i]){const k=i*4;pixels[k]=color[0];pixels[k+1]=color[1];pixels[k+2]=color[2];pixels[k+3]=255}
+ if(kept<n*.24)return null;const coverage=totalCovered/totalDark;
+ // Explicit post-mask verification: no thresholded enclosed ink may survive.
+ for(let i=0;i<n;i++)if(holesMask[i]&&(pixels[i*4+3]!==255||Math.min(pixels[i*4],pixels[i*4+1],pixels[i*4+2])<175))return null;
  const hist=new Int32Array(w),stack=[];let best=null,score=0;
  for(let y=0;y<h;y++){for(let x=0;x<w;x++)hist[x]=safe[y*w+x]?hist[x]+1:0;stack.length=0;for(let x=0;x<=w;x++){const v=x===w?0:hist[x];while(stack.length&&hist[stack[stack.length-1]]>v){const i=stack.pop(),hh=hist[i],l=stack.length?stack[stack.length-1]+1:0,r=x,t=y-hh+1,b=y+1,ww=r-l;if(ww<12||hh<12)continue;const dist=Math.abs((l+r)/2-w/2)/w+Math.abs((t+b)/2-h/2)/h;const value=ww*hh*(1-Math.min(.5,dist*.6))*Math.min(1,ww/hh*2.5);if(value>score){score=value;best=[l,t,r,b]}}if(x<w)stack.push(x)}}
  if(!best)return null;const inset=Math.max(2,Math.round(Math.min(best[2]-best[0],best[3]-best[1])*.045));const rect=[best[0]+inset,best[1]+inset,best[2]-inset,best[3]-inset];if(rect[2]-rect[0]<10||rect[3]-rect[1]<10)return null;return {pixels,rect,color,coverage}
@@ -100,6 +108,11 @@ function candidateScore(p){const b=p.crop,w=b[2]-b[0],h=b[3]-b[1];return (p.neur
 function prioritizeCandidates(items,limit=40){return [...items].sort((a,b)=>candidateScore(b)-candidateScore(a)).slice(0,limit)}
 // Split a tight text rectangle into vertical columns by its ink projection.
 // Each column must look like a vertical line, not a random narrow mark.
+function horizontalRows(data,w,h){
+ if(w<12||h<8||data.length!==w*h*4||w*h>1000000)return [];
+ const transposed=new Uint8ClampedArray(data.length);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=(y*w+x)*4,b=(x*h+y)*4;transposed[b]=data[a];transposed[b+1]=data[a+1];transposed[b+2]=data[a+2];transposed[b+3]=data[a+3]}
+ return verticalColumns(transposed,h,w).map(b=>[b[1],b[0],b[3],b[2]]).sort((a,b)=>a[1]-b[1]);
+}
 function verticalColumns(data,w,h){
  if(w<5||h<12||data.length!==w*h*4||w*h>1000000)return [];
  const counts=new Uint32Array(w);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=(y*w+x)*4;if(Math.max(data[k],data[k+1],data[k+2])<155)counts[x]++}
@@ -125,5 +138,5 @@ function coversInk(boxes,ink){if(!ink||!boxes?.length)return false;const b=union
 // Treat missing lines in a speech bubble as unresolved rather than independently
 // translating them and erasing parts of the same speech bubble.
 function belongsToBubble(line,candidate){const a=line.box,b=candidate.crop;const x=(a[0]+a[2])/2,y=(a[1]+a[3])/2;return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&overlapSmall(a,b)>.6}
-const MangaLogic={candidateScore,prioritizeCandidates,verticalColumns,validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
+const MangaLogic={candidateScore,prioritizeCandidates,verticalColumns,horizontalRows,validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
 if(typeof module!=='undefined')module.exports=MangaLogic;
