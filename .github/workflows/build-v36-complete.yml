@@ -1,7 +1,7 @@
-name: Build V36.1 complete
+name: Build V36.2 complete
 on:
   push:
-    branches: [local-v36-1-complete]
+    branches: [local-v36-2-complete]
     paths: ['.github/workflows/build-v36-complete.yml']
   workflow_dispatch:
 permissions:
@@ -17,7 +17,7 @@ jobs:
           node-version: '22'
       - name: Check JS syntax
         run: |
-          for file in neural.js neural-client.js neural-worker.js local-engine.js reader.js; do node --check "$file"; done
+          for file in neural.js neural-client.js neural-worker.js local-engine.js reader.js worker.js logic.js; do node --check "$file"; done
       - name: Install all model files
         run: node install-neural.mjs --art
       - name: Verify and stage extension
@@ -28,6 +28,6 @@ jobs:
           test -f /tmp/complete/manifest.json
       - uses: actions/upload-artifact@v4
         with:
-          name: Manga-Translator-V36.1-Complete
+          name: Manga-Translator-V36.2-Complete
           path: /tmp/complete/
           compression-level: 6
