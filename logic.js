@@ -1,13 +1,13 @@
 'use strict';
-function boxes(data,w,h){
+function boxes(data,w,h,threshold=218,relaxed=false){
  const n=w*h;if(n<1||data.length!==n*4)return [];const bright=new Uint8Array(n),seen=new Uint8Array(n),q=new Int32Array(n),out=[];
- for(let i=0;i<n;i++){const k=i*4;bright[i]=Math.min(data[k],data[k+1],data[k+2])>=218&&data[k+3]>=230?1:0;}
+ for(let i=0;i<n;i++){const k=i*4;bright[i]=Math.min(data[k],data[k+1],data[k+2])>=threshold&&data[k+3]>=230?1:0;}
  for(let k=0;k<n;k++){if(!bright[k]||seen[k])continue;let head=0,tail=1,x0=w,y0=h,x1=0,y1=0;q[0]=k;seen[k]=1;
  while(head<tail){const i=q[head++],x=i%w,y=(i/w)|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);const ns=[x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1];for(const j of ns){if(j>=0&&bright[j]&&!seen[j]){seen[j]=1;q[tail++]=j}}}
- const bw=x1-x0+1,bh=y1-y0+1,a=bw*bh;const edges=Number(x0<2)+Number(y0<2)+Number(x1>=w-2)+Number(y1>=h-2);if(edges>1||bw<18||bh<22||a<n*.00045||a>n*(edges?.82:.55)||bw/w>(edges?.98:.92)||bh/h>(edges?.995:.98)||bw/bh>6||bh/bw>6||tail/a<.32||tail/a>.995)continue;
+ const bw=x1-x0+1,bh=y1-y0+1,a=bw*bh;const edges=Number(x0<2)+Number(y0<2)+Number(x1>=w-2)+Number(y1>=h-2);if(edges>1||bw<(relaxed?14:18)||bh<(relaxed?18:22)||a<n*(relaxed?.00025:.00045)||a>n*(edges?.82:.55)||bw/w>(edges?.98:.92)||bh/h>(edges?.995:.98)||bw/bh>(relaxed?8:6)||bh/bw>(relaxed?8:6)||tail/a<(relaxed?.28:.32)||tail/a>.995)continue;
  const l=Math.ceil(x0+bw*.14),r=Math.floor(x1-bw*.14),t=Math.ceil(y0+bh*.13),b=Math.floor(y1-bh*.13);let ink=0,light=0,total=0;
  for(let y=t;y<=b;y++)for(let x=l;x<=r;x++){const i=y*w+x,j=i*4;total++;if(bright[i])light++;if(Math.max(data[j],data[j+1],data[j+2])<125)ink++}
- if(!total||ink/total<.0012||ink/total>.30||light/total<.60)continue;out.push({box:[l,t,r+1,b+1],crop:[x0,y0,x1+1,y1+1],seed:[k%w-x0,((k/w)|0)-y0],clipped:edges===1,fill:tail/a,inkDensity:ink/total})
+ if(!total||ink/total<(relaxed?.0008:.0012)||ink/total>.30||light/total<(relaxed?.55:.60))continue;out.push({box:[l,t,r+1,b+1],crop:[x0,y0,x1+1,y1+1],seed:[k%w-x0,((k/w)|0)-y0],clipped:edges===1,fill:tail/a,inkDensity:ink/total})
  }
  return out.sort((a,b)=>candidateScore(b)-candidateScore(a)).slice(0,160)
 }
@@ -108,6 +108,20 @@ function candidateScore(p){const b=p.crop,w=b[2]-b[0],h=b[3]-b[1];return (p.neur
 function prioritizeCandidates(items,limit=40){return [...items].sort((a,b)=>candidateScore(b)-candidateScore(a)).slice(0,limit)}
 // Split a tight text rectangle into vertical columns by its ink projection.
 // Each column must look like a vertical line, not a random narrow mark.
+// Split one upright vertical text column into character cells. Reject irregular
+// line heights or inconsistent spacing rather than inventing missing glyphs.
+function verticalGlyphs(data,w,h){
+ if(w<5||h<15||h<w*1.65||data.length!==w*h*4||w*h>400000)return [];
+ const runs=[];let start=-1;for(let y=0;y<=h;y++){let ink=0;if(y<h)for(let x=0;x<w;x++){const k=(y*w+x)*4;if(Math.max(data[k],data[k+1],data[k+2])<155)ink++}if(ink&&start<0)start=y;if(!ink&&start>=0){runs.push([start,y]);start=-1}}
+ if(runs.length<2||runs.length>24)return [];
+ const median=a=>{const b=[...a].sort((x,y)=>x-y);return b[Math.floor(b.length/2)]};
+ const heights=runs.map(a=>a[1]-a[0]),mh=median(heights);
+ if(mh<5||mh<w*.42||mh>w*1.65||heights.some(v=>v<mh*.52||v>mh*1.65))return [];
+ const pitch=median(runs.slice(1).map((a,i)=>a[0]-runs[i][0]));if(pitch<mh*.9||pitch>mh*2.1||runs.slice(1).some((a,i)=>Math.abs(a[0]-runs[i][0]-pitch)>pitch*.38))return [];
+ const glyphs=[];for(const [y0,y1] of runs){let lo=w,hi=-1;for(let y=y0;y<y1;y++)for(let x=0;x<w;x++){const k=(y*w+x)*4;if(Math.max(data[k],data[k+1],data[k+2])<155){lo=Math.min(lo,x);hi=Math.max(hi,x)}}if(hi-lo+1<3||hi-lo+1>w)return [];glyphs.push([lo,y0,hi+1,y1])}
+ return glyphs
+}
+function validReflowReading(raw,source,glyphCount){const a=accept(raw,source,false);if(!a||a.confidence<65||/[A-Za-z0-9]/u.test(a.text))return null;const count=(a.text.match(/[\u3040-\u30ff\u3400-\u9fff]/gu)||[]).length;return count===glyphCount?a:null}
 function horizontalRows(data,w,h){
  if(w<12||h<8||data.length!==w*h*4||w*h>1000000)return [];
  const transposed=new Uint8ClampedArray(data.length);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=(y*w+x)*4,b=(x*h+y)*4;transposed[b]=data[a];transposed[b+1]=data[a+1];transposed[b+2]=data[a+2];transposed[b+3]=data[a+3]}
@@ -138,5 +152,5 @@ function coversInk(boxes,ink){if(!ink||!boxes?.length)return false;const b=union
 // Treat missing lines in a speech bubble as unresolved rather than independently
 // translating them and erasing parts of the same speech bubble.
 function belongsToBubble(line,candidate){const a=line.box,b=candidate.crop;const x=(a[0]+a[2])/2,y=(a[1]+a[3])/2;return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&overlapSmall(a,b)>.6}
-const MangaLogic={candidateScore,prioritizeCandidates,verticalColumns,horizontalRows,validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
+const MangaLogic={candidateScore,prioritizeCandidates,verticalColumns,horizontalRows,verticalGlyphs,validReflowReading,validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
 if(typeof module!=='undefined')module.exports=MangaLogic;
