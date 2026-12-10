@@ -38,7 +38,7 @@ const MangaNeural=(()=>{
  const out=await session.run({image:new ort.Tensor('float32',tensorPixels(im,512,512),[1,3,512,512]),mask:new ort.Tensor('float32',mask,[1,1,512,512])});abort(signal);const v=out[session.outputNames[0]];if(v?.dims?.join(',')!=='1,3,512,512'||!v.data.every(Number.isFinite))return null;const image=g.createImageData(512,512);for(let i=0;i<512*512;i++){for(let ch=0;ch<3;ch++)image.data[i*4+ch]=Math.max(0,Math.min(255,v.data[ch*512*512+i]));image.data[i*4+3]=255}g.putImageData(image,0,0);const outCanvas=canvas(w,h),og=outCanvas.getContext('2d');og.drawImage(im,(x-l)*512/cw,(y-t)*512/ch,w*512/cw,h*512/ch,0,0,w,h);const url=outCanvas.toDataURL('image/webp',.86);return url.startsWith('data:image/webp;base64,')?url.split(',')[1]:null
  }
  async function readRegion(c,b,source,signal){if(disabled||!pack)return null;abort(signal);if(source==='Japanese'&&pack.manga){try{const result=await mangaRead(c,b,signal);if(result?.confidence>=55)return result}catch(e){abort(signal);console.warn('Manga OCR fallback:',e.message);pack.manga=false}}
- if(source==='Auto')return null;
+ if(source==='Auto'||!pack.paddle)return null;
  // Use Paddle on horizontal lines; vertical reading remains in the caller's
  // column/reflow path. All rows must be read before returning an aggregate.
  const boxes=horizontalLines(c,b);if(!boxes.length||boxes.length>10)return null;const parts=[];for(const box of boxes){abort(signal);try{const r=await recognize(c,box,source,signal);if(!r||r.confidence<60||!MangaLogic.accept(r,source,false))return null;parts.push({...r,box,vertical:false})}catch(e){abort(signal);return null}}return {...MangaLogic.assemble(parts,false),engine:'PaddleOCR',lines:parts}
