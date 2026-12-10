@@ -1,15 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Manga Translator",
-  "version": "0.3.0",
-  "description": "Private, editable AI translation overlays for manga, manhwa and manhua. Local Ollama server required.",
+  "version": "0.13.0",
+  "description": "Read manga in English with local OCR and Chrome's text translation. No accounts or AI API keys.",
+  "minimum_chrome_version": "138",
   "permissions": [
     "activeTab",
     "scripting",
-    "storage"
-  ],
-  "host_permissions": [
-    "http://127.0.0.1:8766/*"
+    "storage",
+    "offscreen"
   ],
   "action": {
     "default_title": "Manga Translator",
@@ -22,5 +21,8 @@
     "16": "icon16.png",
     "48": "icon48.png",
     "128": "icon128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
   }
 }
