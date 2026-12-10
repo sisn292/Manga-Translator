@@ -104,7 +104,33 @@ function allowLooseReading(raw,source,manual=false){const a=accept(raw,source,fa
 function recognitionScore(raw,source,uncertain=false){const a=accept(raw,source,uncertain);if(!a)return -1;const n=(a.text.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]/gu)||[]).length;return a.confidence+Math.min(18,n*2)-(a.uncertain?10:0)}
 function chooseReading(readings,source,uncertain=false){return readings.filter(x=>recognitionScore(x.raw,source,uncertain)>=0).sort((a,b)=>recognitionScore(b.raw,source,uncertain)-recognitionScore(a.raw,source,uncertain))}
 // Prefer plausible filled balloons, not whichever artwork happens to be at the top.
-function candidateScore(p){const b=p.crop,w=b[2]-b[0],h=b[3]-b[1];return (p.neuralOnly?12:0)+(p.ink?40:0)+Math.min(10,Math.sqrt(w*h)/12)+8*Math.max(0,1-Math.abs((p.fill??.68)-.72)/.4)+(p.clipped?0:2)}
+// Source-grounded checks. Do not substitute words merely because they seem odd
+// for the scene; fantasy names and short dialogue can be entirely legitimate.
+function polishEnglish(text,source=''){
+ let t=formatEnglish(text,source);
+ t=t.replace(/\b(I|we|you|they)\s+am\s+agree\b/gi,'$1 agree').replace(/\b(I|we|you|they)\s+are\s+agree\b/gi,'$1 agree')
+ .replace(/\b(he|she|it)\s+is\s+agree\b/gi,'$1 agrees')
+ .replace(/\b(did not|didn't|didn’t)\s+(went|came|saw|made|took|knew|said|had|was|were|got|gave|found|thought|bought|left|felt|heard)\b/gi,(_,a,b)=>a+' '+({went:'go',came:'come',saw:'see',made:'make',took:'take',knew:'know',said:'say',had:'have',was:'be',were:'be',got:'get',gave:'give',found:'find',thought:'think',bought:'buy',left:'leave',felt:'feel',heard:'hear'}[b.toLowerCase()]))
+ .replace(/\b(the)\s+the\b/gi,'$1').replace(/\b(a)\s+a\b/gi,'$1');
+ return formatEnglish(t,source)
+}
+function translationIssues(text,source=''){
+ const t=String(text||'').trim(),issues=[];
+ if(!validTranslation(t))return ['invalid English output'];
+ const digits=s=>(String(s).normalize('NFKC').match(/\d+/g)||[]).sort().join('|');
+ // Missing digits are often legitimate when written out; unexpected new
+ // numeric tokens are suspicious only when the source has no numeral at all.
+ if(!digits(source)&&digits(t)&&!/[一二三四五六七八九十百千万萬億零〇两兩壱弐参일이삼사오육칠팔구십백천만억한두세네다섯여섯일곱여덟아홉열]/u.test(source))issues.push('unexplained number');
+ if(/(?:[=|<>\\[\]{}]|(?:^|\s)\/(?:\s|$))/u.test(t)||/(?:[A-Za-z]\d|\d[A-Za-z]){2,}/u.test(t))issues.push('OCR-like symbols');
+ if(/\b(\w{3,})\s+\1\s+\1\b/i.test(t)||/\b(\w{3,}\s+\w{3,})\s+\1\b/i.test(t))issues.push('repeated wording');
+ // Very short modal questions without a predicate, e.g. How can bananas?
+ // A question may intentionally trail off; don't flag ellipses or known
+ // standalone auxiliaries such as "How can you?".
+ if(/^(?:how|why)\s+(?:can|could|would|will|should|does|did|do)\s+(?:[a-z]+(?:\s+[a-z]+)?)[?]$/i.test(t)&&!/\b(?:I|you|he|she|it|we|they|this|that|these|those|anyone|someone|everyone|nobody|one|not)\?$/i.test(t))issues.push('possibly incomplete question');
+ if(/\b(?:with|to|from|the|of|and|or|a|an)\s+[.!?]$/i.test(t)&&!/\.\.\.|…/u.test(t))issues.push('possibly incomplete sentence');
+ return issues
+}
+function candidateScore(p){const b=p.crop,w=b[2]-b[0],h=b[3]-b[1];return (p.neuralOnly?12:0)+(p.ink?40:0)+(p.textEvidence??0)+Math.min(10,Math.sqrt(w*h)/12)+8*Math.max(0,1-Math.abs((p.fill??.68)-.72)/.4)+(p.clipped?0:2)}
 function prioritizeCandidates(items,limit=40){return [...items].sort((a,b)=>candidateScore(b)-candidateScore(a)).slice(0,limit)}
 // Split a tight text rectangle into vertical columns by its ink projection.
 // Each column must look like a vertical line, not a random narrow mark.
@@ -152,5 +178,5 @@ function coversInk(boxes,ink){if(!ink||!boxes?.length)return false;const b=union
 // Treat missing lines in a speech bubble as unresolved rather than independently
 // translating them and erasing parts of the same speech bubble.
 function belongsToBubble(line,candidate){const a=line.box,b=candidate.crop;const x=(a[0]+a[2])/2,y=(a[1]+a[3])/2;return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&overlapSmall(a,b)>.6}
-const MangaLogic={candidateScore,prioritizeCandidates,verticalColumns,horizontalRows,verticalGlyphs,validReflowReading,validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
+const MangaLogic={polishEnglish,translationIssues,candidateScore,prioritizeCandidates,verticalColumns,horizontalRows,verticalGlyphs,validReflowReading,validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
 if(typeof module!=='undefined')module.exports=MangaLogic;
