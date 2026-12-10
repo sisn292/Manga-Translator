@@ -7,7 +7,7 @@ function boxes(data,w,h,threshold=218,relaxed=false){
  const bw=x1-x0+1,bh=y1-y0+1,a=bw*bh;const edges=Number(x0<2)+Number(y0<2)+Number(x1>=w-2)+Number(y1>=h-2);if(edges>1||bw<(relaxed?14:18)||bh<(relaxed?18:22)||a<n*(relaxed?.00025:.00045)||a>n*(edges?.82:.55)||bw/w>(edges?.98:.92)||bh/h>(edges?.995:.98)||bw/bh>(relaxed?8:6)||bh/bw>(relaxed?8:6)||tail/a<(relaxed?.28:.32)||tail/a>.995)continue;
  const l=Math.ceil(x0+bw*.14),r=Math.floor(x1-bw*.14),t=Math.ceil(y0+bh*.13),b=Math.floor(y1-bh*.13);let ink=0,light=0,total=0;
  for(let y=t;y<=b;y++)for(let x=l;x<=r;x++){const i=y*w+x,j=i*4;total++;if(bright[i])light++;if(Math.max(data[j],data[j+1],data[j+2])<125)ink++}
- if(!total||ink/total<(relaxed?.0008:.0012)||ink/total>.30||light/total<(relaxed?.55:.60))continue;out.push({box:[l,t,r+1,b+1],crop:[x0,y0,x1+1,y1+1],seed:[k%w-x0,((k/w)|0)-y0],clipped:edges===1,fill:tail/a,inkDensity:ink/total})
+ if(!total||ink/total<(relaxed?.0008:.0012)||ink/total>.30||light/total<(relaxed?.55:.60))continue;out.push({box:[l,t,r+1,b+1],crop:[x0,y0,x1+1,y1+1],seed:[k%w-x0,((k/w)|0)-y0],clipped:edges===1,fill:tail/a,inkDensity:ink/total,maskThreshold:threshold>=235?225:195})
  }
  return out.sort((a,b)=>candidateScore(b)-candidateScore(a)).slice(0,160)
 }
@@ -73,11 +73,11 @@ function registerCorpus(lang,payload){
 function lookupCorpus(pair,source){const lang=pair==='zh-Hant'?'zh':pair;return corpusMaps.get(lang)?.get(phraseKey(lang,source))||null}
 function lookupPhrase(pair,source,corrections=[]){const key=phraseKey(pair,source);const row=Array.isArray(corrections)?corrections.find(x=>x&&phraseKey(x.pair,x.source)===key&&validTranslation(x.translation)):null;if(row)return {text:row.translation,kind:'correction'};const corpus=lookupCorpus(pair,source);if(corpus)return corpus;let value=examples.get(key);if(!value){const raw=String(source).normalize('NFKC').trim();const match=raw.match(/^([\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3])[\s.!?。！？…〜～~—–ー－\-]+$/u);if(match){const glyph=match[1],tail=raw.slice(glyph.length);const question=/[?？]/.test(tail);const base=examples.get(phraseKey(pair,glyph+(question?'?':'')))||examples.get(phraseKey(pair,glyph));if(base){const stem=base.replace(/[.!?…]+$/u,'');value=question?stem+'?':/[!！]/.test(tail)?stem+'!':/\.{2,}|…|[-—–ー〜~]/u.test(tail)?stem+'…':base}}}if(!value){const bare=String(source).normalize('NFKC').trim().replace(/[。.!！]+$/u,'');value=examples.get(phraseKey(pair,bare));if(!value&&/[?？]$/u.test(source)){const candidate=examples.get(phraseKey(pair,source.replace(/[?？]+$/u,'')));if(candidate&&candidate.endsWith('?'))value=candidate}}if(!value&&String(source).length>=3){const map=dialogueMap(pair);value=map.get(key)||map.get(phraseKey(pair,String(source).normalize('NFKC').trim().replace(/[。.!！]+$/u,'')))}return value?{text:value,kind:'example'}:null}
 function formatEnglish(text,source=''){let t=String(text||'').replace(/[ \t\r\n]+/g,' ').trim().replace(/\s+([,.;:!?])/g,'$1').replace(/([,;:!?])(?=[A-Za-z])/g,'$1 ').replace(/\bi\b/g,'I').replace(/\bi('m|'ve|'ll|'d)\b/gi,(_,x)=>'I'+x.toLowerCase());const common={dont:"don't",doesnt:"doesn't",didnt:"didn't",cant:"can't",couldnt:"couldn't",wont:"won't",wouldnt:"wouldn't",isnt:"isn't",arent:"aren't",wasnt:"wasn't",werent:"weren't",havent:"haven't",hasnt:"hasn't",hadnt:"hadn't",im:"I'm",ive:"I've"};t=t.replace(/\b(dont|doesnt|didnt|cant|couldnt|wont|wouldnt|isnt|arent|wasnt|werent|havent|hasnt|hadnt|im|ive)\b/gi,(x)=>common[x.toLowerCase()]);t=t.replace(/(^|[.!?]\s+)(["'“‘(]*)([a-z])/g,(_,a,b,c)=>a+b+c.toUpperCase());if(!t)return t;const ending=String(source).trim();if(!/[.!?…]["'”’)]*$/u.test(t)){const mark=/[?？]$/.test(ending)?'?':/[!！]$/.test(ending)?'!':/^(?:what|why|where|when|who|how|are you|is it|do you|did you|can you|could you|would you|will you|have you)\b/i.test(t)?'?':'.';t+=mark}return t}
-function balloonMask(data,w,h,seed,inkBoxes=[]){
+function balloonMask(data,w,h,seed,inkBoxes=[],threshold=195){
  const n=w*h;if(n<100||n>3000000||data.length!==n*4||!Array.isArray(seed))return null;const sx=Math.floor(seed[0]),sy=Math.floor(seed[1]);if(sx<0||sy<0||sx>=w||sy>=h)return null;
- const start=sy*w+sx,k0=start*4,base=[data[k0],data[k0+1],data[k0+2]];if(Math.min(...base)<195)return null;
+ const start=sy*w+sx,k0=start*4,base=[data[k0],data[k0+1],data[k0+2]];if(Math.min(...base)<threshold)return null;
  const mask=new Uint8Array(n),exterior=new Uint8Array(n),queue=new Int32Array(n);let head=0,tail=1;queue[0]=start;mask[start]=1;
- const light=i=>{const k=i*4;return data[k+3]>=230&&Math.min(data[k],data[k+1],data[k+2])>=195&&Math.max(Math.abs(data[k]-base[0]),Math.abs(data[k+1]-base[1]),Math.abs(data[k+2]-base[2]))<=45};
+ const light=i=>{const k=i*4;return data[k+3]>=230&&Math.min(data[k],data[k+1],data[k+2])>=threshold&&Math.max(Math.abs(data[k]-base[0]),Math.abs(data[k+1]-base[1]),Math.abs(data[k+2]-base[2]))<=45};
  while(head<tail){const i=queue[head++],x=i%w,y=(i/w)|0;for(const j of [x?i-1:-1,x<w-1?i+1:-1,y?i-w:-1,y<h-1?i+w:-1])if(j>=0&&!mask[j]&&light(j)){mask[j]=1;queue[tail++]=j}}
  const count=tail;if(count<n*.30||count>n*.995)return null;let rr=0,gg=0,bb=0;for(let i=0;i<n;i++)if(mask[i]){rr+=data[i*4];gg+=data[i*4+1];bb+=data[i*4+2]}const color=[Math.round(rr/count),Math.round(gg/count),Math.round(bb/count)];
  head=tail=0;const push=i=>{if(!mask[i]&&!exterior[i]){exterior[i]=1;queue[tail++]=i}};for(let x=0;x<w;x++){push(x);push((h-1)*w+x)}for(let y=0;y<h;y++){push(y*w);push(y*w+w-1)}
@@ -106,6 +106,7 @@ function chooseReading(readings,source,uncertain=false){return readings.filter(x
 // Prefer plausible filled balloons, not whichever artwork happens to be at the top.
 // Source-grounded checks. Do not substitute words merely because they seem odd
 // for the scene; fantasy names and short dialogue can be entirely legitimate.
+function sourceVariant(text,pair){let t=String(text).normalize('NFKC').trim().replace(/^[|=<>\\]+|[|=<>\\]+$/gu,'').trim();if(pair!=='ko')t=t.replace(/([\u3040-\u30ff\u3400-\u9fff])\s+(?=[\u3040-\u30ff\u3400-\u9fff])/gu,'$1');if(pair==='zh'||pair==='zh-Hant'){if(/吗$|嗎$|么$|麼$/u.test(t))t+='？'}return t}
 function polishEnglish(text,source=''){
  let t=formatEnglish(text,source);
  t=t.replace(/\b(I|we|you|they)\s+am\s+agree\b/gi,'$1 agree').replace(/\b(I|we|you|they)\s+are\s+agree\b/gi,'$1 agree')
@@ -126,7 +127,7 @@ function translationIssues(text,source=''){
  // Very short modal questions without a predicate, e.g. How can bananas?
  // A question may intentionally trail off; don't flag ellipses or known
  // standalone auxiliaries such as "How can you?".
- if(/^(?:how|why)\s+(?:can|could|would|will|should|does|did|do)\s+(?:[a-z]+(?:\s+[a-z]+)?)[?]$/i.test(t)&&!/\b(?:I|you|he|she|it|we|they|this|that|these|those|anyone|someone|everyone|nobody|one|not)\?$/i.test(t))issues.push('possibly incomplete question');
+ if(/^(?:how|why)\s+(?:can|could|would|will|should|does|did|do)\s+(?:[a-z]+)[?]$/i.test(t)&&!/\b(?:I|you|he|she|it|we|they|this|that|these|those|anyone|someone|everyone|nobody|one|not)\?$/i.test(t))issues.push('possibly incomplete question');
  if(/\b(?:with|to|from|the|of|and|or|a|an)\s+[.!?]$/i.test(t)&&!/\.\.\.|…/u.test(t))issues.push('possibly incomplete sentence');
  return issues
 }
@@ -162,10 +163,10 @@ function verticalColumns(data,w,h){
  if(!boxes.length||boxes.length>9)return [];const total=counts.reduce((a,b)=>a+b,0);let used=0;for(const b of boxes)for(let x=b[0];x<b[2];x++)used+=counts[x];if(used<total*.90)return [];
  return boxes.sort((a,b)=>b[0]-a[0]);
 }
-function interiorInk(data,w,h,seed){
- const n=w*h;if(n<100||n>1800000||data.length!==n*4||!seed)return null;const sx=seed[0]|0,sy=seed[1]|0;if(sx<0||sx>=w||sy<0||sy>=h)return null;const st=sy*w+sx,k=st*4,base=[data[k],data[k+1],data[k+2]];if(Math.min(...base)<195)return null;
+function interiorInk(data,w,h,seed,threshold=195){
+ const n=w*h;if(n<100||n>1800000||data.length!==n*4||!seed)return null;const sx=seed[0]|0,sy=seed[1]|0;if(sx<0||sx>=w||sy<0||sy>=h)return null;const st=sy*w+sx,k=st*4,base=[data[k],data[k+1],data[k+2]];if(Math.min(...base)<threshold)return null;
  const mask=new Uint8Array(n),outside=new Uint8Array(n),seen=new Uint8Array(n),q=new Int32Array(n);let head=0,tail=1;q[0]=st;mask[st]=1;const neighbors=i=>{const x=i%w,y=(i/w)|0;return [x?i-1:-1,x<w-1?i+1:-1,y?i-w:-1,y<h-1?i+w:-1]};
- while(head<tail){const i=q[head++];for(const j of neighbors(i)){if(j<0||mask[j])continue;const p=j*4;if(Math.min(data[p],data[p+1],data[p+2])<195||Math.max(Math.abs(data[p]-base[0]),Math.abs(data[p+1]-base[1]),Math.abs(data[p+2]-base[2]))>45)continue;mask[j]=1;q[tail++]=j}}
+ while(head<tail){const i=q[head++];for(const j of neighbors(i)){if(j<0||mask[j])continue;const p=j*4;if(Math.min(data[p],data[p+1],data[p+2])<threshold||Math.max(Math.abs(data[p]-base[0]),Math.abs(data[p+1]-base[1]),Math.abs(data[p+2]-base[2]))>45)continue;mask[j]=1;q[tail++]=j}}
  const area=tail;if(area<n*.30||area>n*.999)return null;
  head=tail=0;const push=i=>{if(!mask[i]&&!outside[i]){outside[i]=1;q[tail++]=i}};for(let x=0;x<w;x++){push(x);push((h-1)*w+x)}for(let y=0;y<h;y++){push(y*w);push(y*w+w-1)}while(head<tail){for(const j of neighbors(q[head++]))if(j>=0)push(j)}
  const components=[];for(let i=0;i<n;i++){if(mask[i]||outside[i]||seen[i])continue;head=0;tail=1;q[0]=i;seen[i]=1;let x0=w,y0=h,x1=0,y1=0,dark=0;while(head<tail){const k=q[head++],x=k%w,y=(k/w)|0;x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);if(Math.min(data[k*4],data[k*4+1],data[k*4+2])<165)dark++;for(const j of neighbors(k))if(j>=0&&!mask[j]&&!outside[j]&&!seen[j]){seen[j]=1;q[tail++]=j}}
@@ -178,5 +179,5 @@ function coversInk(boxes,ink){if(!ink||!boxes?.length)return false;const b=union
 // Treat missing lines in a speech bubble as unresolved rather than independently
 // translating them and erasing parts of the same speech bubble.
 function belongsToBubble(line,candidate){const a=line.box,b=candidate.crop;const x=(a[0]+a[2])/2,y=(a[1]+a[3])/2;return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&overlapSmall(a,b)>.6}
-const MangaLogic={polishEnglish,translationIssues,candidateScore,prioritizeCandidates,verticalColumns,horizontalRows,verticalGlyphs,validReflowReading,validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
+const MangaLogic={sourceVariant,polishEnglish,translationIssues,candidateScore,prioritizeCandidates,verticalColumns,horizontalRows,verticalGlyphs,validReflowReading,validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
 if(typeof module!=='undefined')module.exports=MangaLogic;
