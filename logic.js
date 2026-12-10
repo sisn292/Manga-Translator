@@ -97,10 +97,10 @@ function balloonMask(data,w,h,seed,inkBoxes=[],threshold=195){
  for(let i=0;i<n;i++)if(holesMask[i]&&(pixels[i*4+3]!==255||Math.min(pixels[i*4],pixels[i*4+1],pixels[i*4+2])<175))return null;
  const hist=new Int32Array(w),stack=[];let best=null,score=0;
  for(let y=0;y<h;y++){for(let x=0;x<w;x++)hist[x]=safe[y*w+x]?hist[x]+1:0;stack.length=0;for(let x=0;x<=w;x++){const v=x===w?0:hist[x];while(stack.length&&hist[stack[stack.length-1]]>v){const i=stack.pop(),hh=hist[i],l=stack.length?stack[stack.length-1]+1:0,r=x,t=y-hh+1,b=y+1,ww=r-l;if(ww<12||hh<12)continue;const dist=Math.abs((l+r)/2-w/2)/w+Math.abs((t+b)/2-h/2)/h;const value=ww*hh*(1-Math.min(.5,dist*.6))*Math.min(1,ww/hh*2.5);if(value>score){score=value;best=[l,t,r,b]}}if(x<w)stack.push(x)}}
- if(!best)return null;const inset=Math.max(2,Math.round(Math.min(best[2]-best[0],best[3]-best[1])*.045));const rect=[best[0]+inset,best[1]+inset,best[2]-inset,best[3]-inset];if(rect[2]-rect[0]<10||rect[3]-rect[1]<10)return null;return {pixels,rect,color,coverage}
+ if(!best)return null;const inset=Math.max(1,Math.round(Math.min(best[2]-best[0],best[3]-best[1])*.025));const rect=[best[0]+inset,best[1]+inset,best[2]-inset,best[3]-inset];if(rect[2]-rect[0]<10||rect[3]-rect[1]<10)return null;return {pixels,rect,color,coverage}
 }
 function validOCRBox(b,min=3){return Array.isArray(b)&&b.length===4&&b.every(Number.isFinite)&&b[2]-b[0]>=min&&b[3]-b[1]>=min}
-function allowLooseReading(raw,source,manual=false){const a=accept(raw,source,false);if(!a)return false;if(manual)return true;const glyphs=(a.text.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]/gu)||[]).length;return glyphs>=3&&a.confidence>=65}
+function allowLooseReading(raw,source,manual=false){const a=accept(raw,source,false);if(!a)return false;if(manual)return true;const glyphs=(a.text.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]/gu)||[]).length;return (glyphs>=3&&a.confidence>=65)||(a.pair==='ja'&&glyphs===2&&a.confidence>=88&&!/[A-Za-z0-9]/u.test(a.text))}
 function recognitionScore(raw,source,uncertain=false){const a=accept(raw,source,uncertain);if(!a)return -1;const n=(a.text.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]/gu)||[]).length;return a.confidence+Math.min(18,n*2)-(a.uncertain?10:0)}
 function chooseReading(readings,source,uncertain=false){return readings.filter(x=>recognitionScore(x.raw,source,uncertain)>=0).sort((a,b)=>recognitionScore(b.raw,source,uncertain)-recognitionScore(a.raw,source,uncertain))}
 // Prefer plausible filled balloons, not whichever artwork happens to be at the top.
