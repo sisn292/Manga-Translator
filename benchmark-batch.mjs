@@ -1,0 +1,47 @@
+// V33.1 offline research tool. Node.js 20+. No network calls or model training.
+import fs from 'node:fs/promises';
+import {createReadStream} from 'node:fs';
+import {createInterface} from 'node:readline';
+import {createHash} from 'node:crypto';
+import path from 'node:path';
+const LANGS=['Japanese','Korean','Chinese','Traditional Chinese'];
+const TARGET=100000;
+const hash=s=>createHash('sha256').update(s).digest('hex');
+function validBox(b){return Array.isArray(b)&&b.length===4&&b.every(v=>Number.isFinite(v)&&v>=0&&v<=1000)&&b[2]>b[0]&&b[3]>b[1]}
+function validate(p){
+ if(!p||typeof p.id!=='string'||!p.id.trim()||p.id.length>200||typeof p.title!=='string'||!p.title.trim()||p.title.length>200||!LANGS.includes(p.language)||typeof p.image!=='string'||!p.image||typeof p.provenance!=='string'||!p.provenance.trim()||!Array.isArray(p.regions)||!p.regions.length||p.regions.length>100)throw Error('Invalid page fields (id, title, language, image, provenance, regions required).');
+ const ids=new Set();for(const r of p.regions){if(!r||typeof r.id!=='string'||!r.id||ids.has(r.id)||!validBox(r.box)||r.textBox&&!validBox(r.textBox)||typeof r.source!=='string'||!r.source.trim()||r.source.length>500||!Array.isArray(r.refs)||!r.refs.length||r.refs.length>8||r.refs.some(x=>typeof x!=='string'||!x.trim()||x.length>500))throw Error('Invalid region in '+p.id);ids.add(r.id)}
+ return p
+}
+function splitFor(title){const n=parseInt(hash(title.normalize('NFKC').trim().toLowerCase()).slice(0,8),16)%100;return n<80?'development':n<90?'validation':'held-out'}
+function fresh(){return {expected:0,found:0,ocrErrors:0,ocrCharacters:0,exactOCR:0,similaritySum:0,flagged:0}}
+function accumulate(a,r){a.expected++;a.found+=r.found?1:0;a.ocrErrors+=r.ocr.errors;a.ocrCharacters+=r.ocr.characters;a.exactOCR+=r.ocr.exact?1:0;a.similaritySum+=r.english.similarity;a.flagged+=r.found&&r.issues.length?1:0}
+function finish(a){return {...a,coverage:a.expected?a.found/a.expected:null,cer:a.ocrCharacters?a.ocrErrors/a.ocrCharacters:null,referenceSimilarity:a.expected?a.similaritySum/a.expected:null}}
+async function imageDigest(file){const h=createHash('sha256');for await(const chunk of createReadStream(file))h.update(chunk);return h.digest('hex')}
+async function shard(input,root,out,datasetId,size=20){
+ if(!/^[a-zA-Z0-9_.-]{1,64}$/.test(datasetId)||!Number.isInteger(size)||size<1||size>40)throw Error('Dataset ID must be a short identifier; shard size 1–40.');
+ await fs.mkdir(out,{recursive:true});if((await fs.readdir(out)).length)throw Error('Output directory must be empty (avoids mixing dataset revisions).');
+ const base=await fs.realpath(root),counts=Object.fromEntries(LANGS.map(l=>[l,{accepted:0,duplicate:0,overTarget:0}])),ids=new Set(),images=new Set(),buffers=new Map(),sequence=new Map(),index=[];let lines=0,rejected=0;
+ async function flush(key){const group=buffers.get(key)||[];if(!group.length)return;const [language,split]=key.split('|'),n=(sequence.get(key)||0)+1;sequence.set(key,n);const batchId=datasetId+'-'+language.replace(/\s/g,'-')+'-'+split+'-'+String(n).padStart(5,'0'),files=group.map(p=>p.image);
+ const manifest={schema:1,datasetId,batchId,split,provenance:'User-supplied dataset; per-page provenance retained. No rights verification by this tool.',pages:group};
+ await fs.writeFile(path.join(out,batchId+'.json'),JSON.stringify(manifest));await fs.writeFile(path.join(out,batchId+'.images.txt'),files.join('\n')+'\n');index.push({batchId,language,split,pages:group.length,ids:group.map(p=>p.id)});buffers.set(key,[])}
+ const rejects=await fs.open(path.join(out,'rejected.jsonl'),'w');
+ try{const rl=createInterface({input:createReadStream(input,{encoding:'utf8'}),crlfDelay:Infinity});for await(const line of rl){lines++;if(!line.trim())continue;let p;try{p=validate(JSON.parse(line));const c=counts[p.language];if(c.accepted>=TARGET){c.overTarget++;continue}const id=p.language+'|'+p.id;if(ids.has(id)){c.duplicate++;continue}const source=await fs.realpath(path.resolve(base,p.image));if(source!==base&&!source.startsWith(base+path.sep))throw Error('Image outside data root');const stat=await fs.stat(source);if(!stat.isFile()||stat.size>20000000||stat.size===0||!/\.(png|jpe?g|webp)$/i.test(source))throw Error('Invalid image file');const digest=await imageDigest(source),dedup=p.language+'|'+digest;if(images.has(dedup)){c.duplicate++;continue}
+ // Same image with identical bytes is not counted twice within a language.
+ // Cross-language copies are retained only under explicit language labels.
+ const relative=path.relative(base,source).split(path.sep).join('/'),split=splitFor(p.title),key=p.language+'|'+split;ids.add(id);images.add(dedup);c.accepted++;const group=buffers.get(key)||[];group.push({...p,image:relative,imageSha256:digest});buffers.set(key,group);if(group.length>=size)await flush(key)
+ }catch(err){rejected++;await rejects.write(JSON.stringify({line:lines,id:p?.id||null,error:err.message})+'\n')}}for(const key of buffers.keys())await flush(key)}finally{await rejects.close()}
+ const summary={schema:1,datasetId,targetPerLanguage:TARGET,counts,rejected,lines,batches:index,notes:['Counts are unique exact image bytes within each language, not near-duplicate detection.','Split by normalized title; aliases or translations of a title can leak across splits unless consistently named.','No copyright, annotation correctness or language verification performed.','Prepared pages are not translated pages.']};await fs.writeFile(path.join(out,'index.json'),JSON.stringify(summary,null,2));console.log(JSON.stringify({datasetId,counts,rejected,batches:index.length},null,2))
+}
+async function merge(indexFile,reportDir,out,mode='page'){
+ if(!['page','selected','both','text'].includes(mode))throw Error('Unknown benchmark mode');
+ const index=JSON.parse(await fs.readFile(indexFile,'utf8')),batches=new Map(index.batches.map(b=>[b.batchId,b])),done=new Set(),accepted=[],rejected=[],groups={};
+ for(const name of (await fs.readdir(reportDir)).filter(x=>x.endsWith('.json')).sort()){try{const r=JSON.parse(await fs.readFile(path.join(reportDir,name),'utf8')),b=batches.get(r.batchId);if(!b||r.datasetId!==index.datasetId||r.version!=='0.33.1'||r.mode!==mode||r.language!==b.language||!r.complete||r.synthetic)throw Error('Report is not a complete matching V33.1 batch');if(done.has(b.batchId))throw Error('Duplicate report for batch');if(!Array.isArray(r.baselines)||!Array.isArray(r.rows)||!Array.isArray(r.errors)||r.errors.length)throw Error('Batch has failures; rerun before counting it complete');const expected=new Set(b.ids),ids=new Set(r.baselines.map(x=>x.page));if(ids.size!==expected.size||[...expected].some(x=>!ids.has(x)))throw Error('Page coverage does not match index');const modes=mode==='both'?['page','selected']:mode==='text'?[]:[mode];const keyPrefix=b.language+'|'+b.split;
+ for(const m of modes){const rows=r.rows.filter(x=>x.mode===m),pages=new Set(rows.map(x=>x.page));if(pages.size!==expected.size||[...expected].some(x=>!pages.has(x)))throw Error('Missing mode pages');for(const row of rows){if(!expected.has(row.page)||!Number.isFinite(row.ocr?.errors)||!Number.isFinite(row.ocr?.characters)||!Number.isFinite(row.english?.similarity)||!Array.isArray(row.issues))throw Error('Invalid result row')}}
+ // Commit only after entire report passes validation.
+ for(const m of modes){const key=keyPrefix+'|'+m,a=groups[key]||(groups[key]=fresh());for(const row of r.rows.filter(x=>x.mode===m))accumulate(a,row)}
+ const textKey=keyPrefix+'|text',a=groups[textKey]||(groups[textKey]=fresh());for(const t of r.baselines){accumulate(a,{found:!!t.translation,ocr:{errors:0,characters:0,exact:false},english:{similarity:Number.isFinite(t.similarity)?t.similarity:0},issues:Array.isArray(t.issues)?t.issues:[]})}done.add(b.batchId);accepted.push({batchId:b.batchId,language:b.language,split:b.split,pages:b.pages,file:name})}catch(e){rejected.push({file:name,error:e.message})}}
+ const completed=Object.fromEntries(LANGS.map(l=>[l,accepted.filter(b=>b.language===l).reduce((n,b)=>n+b.pages,0)]));const result={datasetId:index.datasetId,mode,completed,accepted,rejected,remaining:index.batches.filter(b=>!done.has(b.batchId)),metrics:Object.fromEntries(Object.entries(groups).map(([k,v])=>[k,finish(v)])),notes:'Reference similarity is not semantic accuracy; flags are heuristic. Only complete, error-free, distinct matching batches counted. No model training.'};await fs.writeFile(out,JSON.stringify(result,null,2));console.log(JSON.stringify({completed,remaining:result.remaining.length,rejected:rejected.length},null,2))
+}
+const [cmd,...args]=process.argv.slice(2);
+try{if(cmd==='shard'&&args.length>=4)await shard(args[0],args[1],args[2],args[3],args[4]===undefined?20:Number(args[4]));else if(cmd==='merge'&&args.length>=3)await merge(args[0],args[1],args[2],args[3]);else if(cmd==='self-test'){const a=fresh();accumulate(a,{found:false,ocr:{errors:3,characters:3,exact:false},english:{similarity:0},issues:[]});if(finish(a).cer!==1||finish(a).coverage!==0||splitFor('TEST')!==splitFor('test')||validBox([0,0,100,100])!==true)throw Error('Self-test failed');console.log('4 self-tests passed')}else{console.log('node benchmark-batch.mjs shard pages.jsonl image-root output-dir dataset-id [size=20]\nnode benchmark-batch.mjs merge output-dir/index.json reports-dir summary.json [page|selected|both|text]\nnode benchmark-batch.mjs self-test');process.exitCode=1}}catch(e){console.error(e.message);process.exitCode=1}
