@@ -1,4 +1,4 @@
-# Manga Translator V16 — Local engine (experimental)
+# Manga Translator V17 — Local engine (experimental)
 
 A single Translate this page button, with English output and optional original-language selection. This branch bundles the OCR JavaScript/WebAssembly runtime and seven trained-data files; no batch scripts, Python, Ollama, accounts, API keys or hosted AI service. Requires desktop Chrome 138+ with the built-in Translator API. The first use may open a one-time language-download page. No engine tab stays open afterwards.
 
@@ -51,3 +51,6 @@ Eleven pure logic checks passed (uncertain recognition, grouping, indexed contex
 
 ## V16.1 — critical storage compatibility hotfix
 The V16.0 offscreen OCR document tried to access chrome.storage.local directly. Chrome exposes only runtime extension APIs in offscreen documents, so this could throw before submitting any OCR job. The service worker now reads a bounded correction list and sends it with the submission via runtime messaging. Storage errors fall back to an empty user correction list, leaving built-in examples and translation available. No permission changes, new dependencies or cloud services. Mocked service worker/offscreen messaging tests validate storage success, absence and failure; actual live Chrome execution remains to be tested.
+
+## V17 — missed dialogue recovery
+V16.1 storage fix retained. Higher-resolution contrast-enhanced targeted OCR, alternative segmentation on missed bubbles, ranked OCR candidates, and conservative tight text-region fallback if full-bubble cleanup fails. Bounded extra passes: 6 normally, 16 on Retry missed, subject to time budgets. Visible counts no longer disappear when a later crop returns no new translations. Successful full-mask retries can replace partial masks while preserving user edits. Native Tesseract on two manually enlarged Chinese text crops from the user screenshot recovered approximate dialogue with character errors; the screenshot is not redistributed. Three ranking/filter tests, three code path assertions, and syntax parsing of seven JS files passed. Live browser coverage, accuracy and latency remain unverified. IsManga's paid hosted API is not integrated; its standalone detector was not verified. A future local option is https://huggingface.co/ogkalu/comic-text-and-bubble-detector. V17 still uses heuristic detection and Tesseract, and recovery may add time.
