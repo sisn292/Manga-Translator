@@ -135,3 +135,6 @@ Lowered minimum in-bubble font size from 11 to 5 CSS pixels at user request. Who
 
 ## V29.2
 Removed the Read badge and its fallback styling. Retains 5 CSS pixel minimum font size and whole-word fitting. If English cannot fit, hide the overlay and preserve the original artwork/text; resizing or zooming can trigger re-fitting. Normal inline translation editing and toolbar remain unchanged. Syntax and static checks passed; live Chrome not tested.
+
+## V29.3
+Minimum inline font 7 CSS px. Read badge remains removed. Try compact padding and line spacing if standard fitting fails, within the existing safe text rectangle. Preserve whole words and full translation, without covering surrounding artwork. If even compact 7px text cannot fit, keep the original visible. Syntax, static badge/font checks and three mocked fitting cases passed; live browser rendering not tested.
