@@ -33,6 +33,21 @@ function obviousEnglishGarbage(t,source){t=String(t||'').trim();const words=t.ma
 
 // Text lines are candidates independently of the surrounding paper shape.
 // Group only nearby same-block, same-orientation lines, not unrelated dialogue.
+// Propose aligned dark glyph-like components without requiring a bubble.
+function glyphRunProposals(data,w,h,vertical=true,limit=45){
+ const n=w*h;if(n<100||n>4000000||data.length!==n*4)return [];
+ const ink=new Uint8Array(n),seen=new Uint8Array(n),q=new Int32Array(n),components=[];
+ for(let i=0;i<n;i++){const k=i*4;ink[i]=data[k+3]>220&&(.299*data[k]+.587*data[k+1]+.114*data[k+2])<105?1:0}
+ const maxSize=Math.min(80,Math.max(14,Math.round(Math.min(w,h)*.07)));
+ for(let i=0;i<n;i++){if(!ink[i]||seen[i])continue;let head=0,tail=1,left=w,top=h,right=0,bottom=0;q[0]=i;seen[i]=1;while(head<tail){const p=q[head++],x=p%w,y=(p/w)|0;left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);for(const j of [x?p-1:-1,x<w-1?p+1:-1,y?p-w:-1,y<h-1?p+w:-1])if(j>=0&&ink[j]&&!seen[j]){seen[j]=1;q[tail++]=j}}const cw=right-left+1,ch=bottom-top+1;if(cw<3||ch<3||cw>maxSize||ch>maxSize||cw/ch>3||ch/cw>3||tail<6||tail/(cw*ch)<.10||tail/(cw*ch)>.92)continue;components.push([left,top,right+1,bottom+1]);if(components.length>18000)return []}
+ const results=[],orientations=vertical?[true,false]:[false];
+ for(const v of orientations){const axis=v?0:1,along=1-axis,center=(b,k)=>(b[k]+b[k+2])/2,span=(b,k)=>b[k+2]-b[k];const items=components.slice().sort((a,b)=>center(a,axis)-center(b,axis)||center(a,along)-center(b,along)),tracks=[];
+ for(const item of items){const size=span(item,axis),pos=center(item,axis);let best=null,dist=Infinity;for(let i=tracks.length-1;i>=0;i--){const t=tracks[i],d=Math.abs(pos-t.center);if(pos-t.center>maxSize*1.5)break;if(d<=Math.max(2,Math.min(size,t.size)*.32)&&size>=t.size*.55&&size<=t.size*1.8&&d<dist){best=t;dist=d}}if(best){best.items.push(item);best.center+=(pos-best.center)/best.items.length;best.size+=(size-best.size)/best.items.length}else tracks.push({center:pos,size,items:[item]})}
+ for(const t of tracks){if(t.items.length<4)continue;const sorted=t.items.sort((a,b)=>center(a,along)-center(b,along));let run=[];const flush=()=>{if(run.length>=4){const box=union(run),ratio=span(box,along)/Math.max(1,span(box,axis));if(ratio>=2.2&&span(box,along)<=Math.max(w,h)*.65&&span(box,0)*span(box,1)<n*.06)results.push({box,vertical:v,count:run.length})}run=[]};for(const b of sorted){const prev=run.at(-1);if(prev){const gap=b[along]-prev[along+2],size=Math.max(span(prev,along),span(b,along));if(gap>Math.max(5,size*1.8)||gap< -size*.45)flush()}run.push(b)}flush()}
+ }
+ return results.sort((a,b)=>Math.min(b.count,12)-Math.min(a.count,12)).filter((r,i,all)=>!all.slice(0,i).some(q=>overlapSmall(r.box,q.box)>.8)).slice(0,limit)
+}
+
 function textGroups(lines,source,w,h){
  const valid=lines.filter(l=>validOCRBox(l.box)&&ocrPlausible(l,source,true)&&accept(l,source,false)&&l.confidence>=52&&l.box[0]>=0&&l.box[1]>=0&&l.box[2]<=w&&l.box[3]<=h),groups=[];
  const ordered=valid.slice().sort((a,b)=>b.confidence-a.confidence);
@@ -227,5 +242,5 @@ function coversInk(boxes,ink){if(!ink||!boxes?.length)return false;const b=union
 // Treat missing lines in a speech bubble as unresolved rather than independently
 // translating them and erasing parts of the same speech bubble.
 function belongsToBubble(line,candidate){const a=line.box,b=candidate.crop;const x=(a[0]+a[2])/2,y=(a[1]+a[3])/2;return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&overlapSmall(a,b)>.6}
-const MangaLogic={textGroups,sameReading,flatColorPatch,luminancePixels,ocrPlausible,obviousEnglishGarbage,semanticWarnings,qualityWarnings,selectionGlyphCount,selectionReadingComplete,guidedWindows,completedShape,sourceVariant,polishEnglish,translationIssues,candidateScore,prioritizeCandidates,verticalColumns,horizontalRows,verticalGlyphs,validReflowReading,validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
+const MangaLogic={glyphRunProposals,textGroups,sameReading,flatColorPatch,luminancePixels,ocrPlausible,obviousEnglishGarbage,semanticWarnings,qualityWarnings,selectionGlyphCount,selectionReadingComplete,guidedWindows,completedShape,sourceVariant,polishEnglish,translationIssues,candidateScore,prioritizeCandidates,verticalColumns,horizontalRows,verticalGlyphs,validReflowReading,validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
 if(typeof module!=='undefined')module.exports=MangaLogic;
