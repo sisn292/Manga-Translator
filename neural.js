@@ -2,7 +2,7 @@
 /* Optional local ONNX models. No image or dialogue is transmitted. */
 const MangaNeural=(()=>{
  const root=p=>chrome.runtime.getURL('neural/'+p);
- let initialization=null,scanPending=null, disabled=false, ort=null, detector=null, pack=null, manga=null, lama=null;const recognizers=new Map();
+ let initialization=null,scanPending=null,readPending=null, disabled=false, ort=null, detector=null, pack=null, manga=null, lama=null;const recognizers=new Map();
  async function json(p){const r=await fetch(root(p));if(!r.ok)throw Error('Missing local model file '+p);return r.json()}
  async function init(){if(disabled)return false;if(!initialization)initialization=(async()=>{const status=await json('ready.json');if(status?.ready!==true)return false;pack=status;ort=await import(root('runtime/ort.wasm.min.mjs'));ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=root('runtime/');detector=await ort.InferenceSession.create(root('detector.onnx'),{executionProviders:['wasm']});if(!detector.inputNames.includes('images')||!detector.inputNames.includes('orig_target_sizes'))throw Error('Unsupported detector inputs');return true})().catch(e=>{disabled=true;console.warn('Optional neural engine unavailable:',e.message);return false});return initialization}
  function abort(signal){if(signal?.aborted)throw Error('Stopped')}
@@ -37,12 +37,13 @@ const MangaNeural=(()=>{
  const im=canvas(512,512),g=im.getContext('2d');g.drawImage(c,l,t,cw,ch,0,0,512,512);const mask=new Float32Array(512*512),a=Math.floor((x-l)*512/cw),d=Math.ceil((r-l)*512/cw),f=Math.floor((y-t)*512/ch),z=Math.ceil((b-t)*512/ch);for(let yy=f;yy<z;yy++)mask.fill(1,yy*512+a,yy*512+d);
  const out=await session.run({image:new ort.Tensor('float32',tensorPixels(im,512,512),[1,3,512,512]),mask:new ort.Tensor('float32',mask,[1,1,512,512])});abort(signal);const v=out[session.outputNames[0]];if(v?.dims?.join(',')!=='1,3,512,512'||!v.data.every(Number.isFinite))return null;const image=g.createImageData(512,512);for(let i=0;i<512*512;i++){for(let ch=0;ch<3;ch++)image.data[i*4+ch]=Math.max(0,Math.min(255,v.data[ch*512*512+i]));image.data[i*4+3]=255}g.putImageData(image,0,0);const outCanvas=canvas(w,h),og=outCanvas.getContext('2d');og.drawImage(im,(x-l)*512/cw,(y-t)*512/ch,w*512/cw,h*512/ch,0,0,w,h);const url=outCanvas.toDataURL('image/webp',.86);return url.startsWith('data:image/webp;base64,')?url.split(',')[1]:null
  }
- async function readRegion(c,b,source,signal){if(disabled||!await init()||!pack)return null;abort(signal);if(source==='Japanese'&&pack.manga){try{const result=await mangaRead(c,b,signal);if(result?.confidence>=55)return result}catch(e){abort(signal);console.warn('Manga OCR fallback:',e.message);pack.manga=false}}
+ async function readRegionInner(c,b,source,signal){if(disabled||!await init()||!pack)return null;abort(signal);if(source==='Japanese'&&pack.manga){try{const result=await mangaRead(c,b,signal);if(result?.confidence>=55)return result}catch(e){abort(signal);console.warn('Manga OCR fallback:',e.message);pack.manga=false}}
  if(source==='Auto'||!pack.paddle)return null;
  // Use Paddle on horizontal lines; vertical reading remains in the caller's
  // column/reflow path. All rows must be read before returning an aggregate.
  const boxes=horizontalLines(c,b);if(!boxes.length||boxes.length>10)return null;const parts=[];for(const box of boxes){abort(signal);try{const r=await recognize(c,box,source,signal);if(!r||r.confidence<60||!MangaLogic.accept(r,source,false))return null;parts.push({...r,box,vertical:false})}catch(e){abort(signal);return null}}return {...MangaLogic.assemble(parts,false),engine:'PaddleOCR',lines:parts}
  }
+ async function readRegion(c,b,source,signal){if(readPending)return null;const pending=readRegionInner(c,b,source,signal);readPending=pending;try{return await pending}finally{if(readPending===pending)readPending=null}}
  async function scan(c,source,signal){if(!await init())return null;if(scanPending)return null;const pending=detect(c,signal);scanPending=pending;let all;try{all=await pending}finally{if(scanPending===pending)scanPending=null}return {bubbles:all.filter(x=>x.label===0),texts:all.filter(x=>x.label===1),free:all.filter(x=>x.label===2),lines:[],manga:!!pack.manga,lama:!!pack.lama}}
  return {scan,readRegion,restore,disable(){disabled=true},decode,detections,horizontalLines,greedy};
 })();
