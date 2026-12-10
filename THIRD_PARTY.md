@@ -5,3 +5,5 @@ Upstream: https://github.com/naptha/tesseract.js and https://github.com/naptha/t
 Language data: https://github.com/tesseract-ocr/tessdata_fast (Apache-2.0), copied unmodified from the upstream repository. License in vendor/lang/LICENSE.txt.
 Chrome's Translator model is supplied by Chrome and is not distributed by this project.
 No Libre Manga Translator application source, branding or models copied.
+
+V14.1 locally modifies vendor/tesseract.min.js: guard submission after worker termination and propagate the asynchronous send rejection to the caller. The original source hash no longer matches this patched file. Other OCR assets are unchanged.
