@@ -131,6 +131,8 @@ function translationIssues(text,source=''){
  if(/\b(?:with|to|from|the|of|and|or|a|an)\s+[.!?]$/i.test(t)&&!/\.\.\.|…/u.test(t))issues.push('possibly incomplete sentence');
  return issues
 }
+function guidedWindows(lines,w,h,max=12){const out=[];for(const line of [...lines].sort((a,b)=>b.confidence-a.confidence)){const b=line.box;if(!validOCRBox(b)||line.confidence<35)continue;const bw=b[2]-b[0],bh=b[3]-b[1],margin=Math.max(16,Math.min(100,Math.min(bw,bh)*2.5));const a=[Math.max(0,Math.floor(b[0]-margin)),Math.max(0,Math.floor(b[1]-margin)),Math.min(w,Math.ceil(b[2]+margin)),Math.min(h,Math.ceil(b[3]+margin))];if((a[2]-a[0])*(a[3]-a[1])>w*h*.20||out.some(q=>overlapSmall(a,q.box)>.85))continue;out.push({box:a,line});if(out.length>=max)break}return out}
+function completedShape(box,prior){return prior.some(b=>iou(box,b)>.55||overlapSmall(box,b)>.92&&((box[2]-box[0])*(box[3]-box[1]))<=((b[2]-b[0])*(b[3]-b[1]))*1.12)}
 function candidateScore(p){const b=p.crop,w=b[2]-b[0],h=b[3]-b[1];return (p.neuralOnly?12:0)+(p.ink?40:0)+(p.textEvidence??0)+Math.min(10,Math.sqrt(w*h)/12)+8*Math.max(0,1-Math.abs((p.fill??.68)-.72)/.4)+(p.clipped?0:2)}
 function prioritizeCandidates(items,limit=40){return [...items].sort((a,b)=>candidateScore(b)-candidateScore(a)).slice(0,limit)}
 // Split a tight text rectangle into vertical columns by its ink projection.
@@ -179,5 +181,5 @@ function coversInk(boxes,ink){if(!ink||!boxes?.length)return false;const b=union
 // Treat missing lines in a speech bubble as unresolved rather than independently
 // translating them and erasing parts of the same speech bubble.
 function belongsToBubble(line,candidate){const a=line.box,b=candidate.crop;const x=(a[0]+a[2])/2,y=(a[1]+a[3])/2;return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&overlapSmall(a,b)>.6}
-const MangaLogic={sourceVariant,polishEnglish,translationIssues,candidateScore,prioritizeCandidates,verticalColumns,horizontalRows,verticalGlyphs,validReflowReading,validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
+const MangaLogic={guidedWindows,completedShape,sourceVariant,polishEnglish,translationIssues,candidateScore,prioritizeCandidates,verticalColumns,horizontalRows,verticalGlyphs,validReflowReading,validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
 if(typeof module!=='undefined')module.exports=MangaLogic;
