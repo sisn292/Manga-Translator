@@ -1,4 +1,4 @@
-# Manga Translator V13 — Local engine (experimental)
+# Manga Translator V14 — Local engine (experimental)
 
 A single Translate this page button, with English output and optional original-language selection. This branch bundles the OCR JavaScript/WebAssembly runtime and seven trained-data files; no batch scripts, Python, Ollama, accounts, API keys or hosted AI service. Requires desktop Chrome 138+ with the built-in Translator API. The first use may open a one-time language-download page. No engine tab stays open afterwards.
 
@@ -25,3 +25,6 @@ Third-party runtime attribution and Apache license text are in vendor/. See THIR
 
 ### Additional native OCR diagnostic (not the browser pipeline)
 Native Tesseract on a user-supplied Chinese manga screenshot: sparse whole-page pass took approximately 0.89 s and included substantial recognition errors. Three manually cropped vertical regions, enlarged 3x, took 0.22, 0.35 and 0.40 s respectively using the combined Chinese vertical language models. The recognised text contained errors. These are diagnostic timings on the development machine, not V13 browser speed or translation accuracy. The screenshot is not redistributed. Six authored JavaScript files were syntax-parsed after publication.
+
+## V14 changes
+Adds a vertical-model page pass for Japanese/Chinese, targeted bubble OCR at higher resolution, tight text-coordinate masks, small/edge-connected bubble recovery, duplicate suppression, and rejected-attempt reporting. The candidate cap is 40 per crop, not 18. OCR remains Tesseract, not a trained manga detector or specialist neural OCR; the second page pass may increase latency. No promise of complete page coverage or faster speed. Browser benchmarking is required. For best results choose the original language rather than Auto.
