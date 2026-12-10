@@ -115,6 +115,25 @@ function polishEnglish(text,source=''){
  .replace(/\b(the)\s+the\b/gi,'$1').replace(/\b(a)\s+a\b/gi,'$1');
  return formatEnglish(t,source)
 }
+// Conservative review flags, not proof of semantic equivalence.
+function semanticWarnings(text,source=''){
+ const s=String(source).normalize('NFKC'),t=String(text).normalize('NFKC').toLowerCase().replace(/[’‘]/g,"'"),issues=[];
+ const cn=Object.fromEntries(Array.from('零一二三四五六七八九十').map((x,i)=>[x,i]));Object.assign(cn,{'〇':0,'两':2,'兩':2});
+ const kr=Object.fromEntries('한 두 세 네 다섯 여섯 일곱 여덟 아홉 열'.split(' ').map((x,i)=>[x,i+1]));Object.assign(kr,Object.fromEntries(Array.from('일이삼사오육칠팔구십').map((x,i)=>[x,i+1])));
+ const en=Object.fromEntries('one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ').map((x,i)=>[x,i+1]));
+ function num(a){if(/^\d{1,3}$/.test(a))return +a;for(const d of [cn,kr,en])if(Object.hasOwn(d,a))return d[a];const m=a.match(/^([一二三四五六七八九])?十([一二三四五六七八九])?$/);return m?(cn[m[1]]||1)*10+(cn[m[2]]||0):null}
+ const jp=[...s.matchAll(/(?<![\d零〇一二三四五六七八九十百千万萬億点.])(\d{1,3}|[一二三四五六七八九]?十[一二三四五六七八九]?|[零〇一二两兩三四五六七八九])\s*(?:个|個)?\s*(時間|小时|小時|分钟|分鐘|分間)(?!半)/gu)];
+ const ko=[...s.matchAll(/(?<![\d가-힣.])(\d{1,3}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|일|이|삼|사|오|육|칠|팔|구|십)\s*(시간|분)(?!\s*반)/gu)];
+ const originals=[...jp,...ko].map(m=>({value:num(m[1]),unit:/時間|小时|小時|시간/.test(m[2])?'hour':'minute'})).filter(x=>x.value!==null);
+ const outputs=[...t.matchAll(/\b(\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\s+(?:whole\s+|full\s+)?(hours?|minutes?)\b/gu)].map(m=>({value:num(m[1]),unit:m[2].replace(/s$/,'')}));
+ if(originals.length===1&&outputs.length===1&&originals[0].unit===outputs[0].unit&&originals[0].value!==outputs[0].value&&!/[半約约近]|반|약|쯤/u.test(s)&&!/\b(?:about|almost|around|roughly|half|approximately)\b/.test(t))issues.push('possible changed duration');
+ const absolute=/(?:絶対に|絶対)[^。！？?!]{1,30}(?:ない|ません|ぬ)[。！!]*$/u.test(s)||/(?:绝对不|絕對不|绝不会|絕不會|永远不会|永遠不會)[^。！？?!]{1,30}[。！!]*$/u.test(s)||/절대[^.?!。！？]{1,45}(?:않을 거야|않겠다|않아|안 해|안 할 거야)[.!。！]*$/u.test(s);
+ const negative=/\b(?:never|not|no|cannot|won't|can't|don't|doesn't|didn't|wouldn't|couldn't|shouldn't|isn't|aren't|ain't|refuse|avoid|prevent|impossible|without|nothing|nobody|neither|nor|forbid|keep)\b/.test(t);
+ if(absolute&&!negative&&!/[?？]/.test(s)&&!/(?:ないわけではない|なくはない|不不|않지 않)/u.test(s))issues.push('review absolute negation');
+ return issues
+}
+function qualityWarnings(text,source=''){return [...translationIssues(text,source),...semanticWarnings(text,source)]}
+
 function translationIssues(text,source=''){
  const t=String(text||'').trim(),issues=[];
  if(!validTranslation(t))return ['invalid English output'];
@@ -184,5 +203,5 @@ function coversInk(boxes,ink){if(!ink||!boxes?.length)return false;const b=union
 // Treat missing lines in a speech bubble as unresolved rather than independently
 // translating them and erasing parts of the same speech bubble.
 function belongsToBubble(line,candidate){const a=line.box,b=candidate.crop;const x=(a[0]+a[2])/2,y=(a[1]+a[3])/2;return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&overlapSmall(a,b)>.6}
-const MangaLogic={selectionGlyphCount,selectionReadingComplete,guidedWindows,completedShape,sourceVariant,polishEnglish,translationIssues,candidateScore,prioritizeCandidates,verticalColumns,horizontalRows,verticalGlyphs,validReflowReading,validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
+const MangaLogic={semanticWarnings,qualityWarnings,selectionGlyphCount,selectionReadingComplete,guidedWindows,completedShape,sourceVariant,polishEnglish,translationIssues,candidateScore,prioritizeCandidates,verticalColumns,horizontalRows,verticalGlyphs,validReflowReading,validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
 if(typeof module!=='undefined')module.exports=MangaLogic;
