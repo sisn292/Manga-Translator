@@ -22,3 +22,6 @@ Not a proven improvement over Libre, and not a validated Chrome Web Store build.
 - Chrome Translator: https://developer.chrome.com/docs/ai/translator-api
 
 Third-party runtime attribution and Apache license text are in vendor/. See THIRD_PARTY.md. No copyrighted manga pages or competitor brand assets are included.
+
+### Additional native OCR diagnostic (not the browser pipeline)
+Native Tesseract on a user-supplied Chinese manga screenshot: sparse whole-page pass took approximately 0.89 s and included substantial recognition errors. Three manually cropped vertical regions, enlarged 3x, took 0.22, 0.35 and 0.40 s respectively using the combined Chinese vertical language models. The recognised text contained errors. These are diagnostic timings on the development machine, not V13 browser speed or translation accuracy. The screenshot is not redistributed. Six authored JavaScript files were syntax-parsed after publication.
