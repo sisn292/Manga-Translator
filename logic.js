@@ -58,7 +58,7 @@ function balloonMask(data,w,h,seed,inkBoxes=[]){
  const visited=new Uint8Array(n);for(let i=0;i<n;i++)if(filled[i]&&!mask[i]&&!visited[i]){head=0;tail=1;queue[0]=i;visited[i]=1;while(head<tail){const q=queue[head++],x=q%w,y=(q/w)|0;for(const j of [x?q-1:-1,x<w-1?q+1:-1,y?q-w:-1,y<h-1?q+w:-1])if(j>=0&&filled[j]&&!mask[j]&&!visited[j]){visited[j]=1;queue[tail++]=j}}if(tail>count*.075)return null}
  const margin=Math.max(1,Math.min(4,Math.round(Math.min(w,h)*.018))),safe=new Uint8Array(n),pixels=new Uint8ClampedArray(n*4);let dark=0,covered=0,kept=0;
  for(let y=margin;y<h-margin;y++)for(let x=margin;x<w-margin;x++){const i=y*w+x;if(!filled[i])continue;let ok=true;for(let dy=-margin;dy<=margin&&ok;dy++)for(let dx=-margin;dx<=margin;dx++)if(!filled[i+dy*w+dx]){ok=false;break}if(!ok)continue;safe[i]=1;kept++;const k=i*4;pixels[k]=color[0];pixels[k+1]=color[1];pixels[k+2]=color[2];pixels[k+3]=255;if(!mask[i]&&Math.min(data[k],data[k+1],data[k+2])<175){dark++;if(inkBoxes.some(b=>x>=b[0]-3&&x<b[2]+3&&y>=b[1]-3&&y<b[3]+3))covered++}}
- if(kept<n*.24||dark<3)return null;const coverage=covered/dark;if(!inkBoxes.length||coverage<.97)return null;
+ if(kept<n*.24||dark<3)return null;const coverage=covered/dark;if(!inkBoxes.length||coverage<.95)return null;
  const hist=new Int32Array(w),stack=[];let best=null,score=0;
  for(let y=0;y<h;y++){for(let x=0;x<w;x++)hist[x]=safe[y*w+x]?hist[x]+1:0;stack.length=0;for(let x=0;x<=w;x++){const v=x===w?0:hist[x];while(stack.length&&hist[stack[stack.length-1]]>v){const i=stack.pop(),hh=hist[i],l=stack.length?stack[stack.length-1]+1:0,r=x,t=y-hh+1,b=y+1,ww=r-l;if(ww<12||hh<12)continue;const dist=Math.abs((l+r)/2-w/2)/w+Math.abs((t+b)/2-h/2)/h;const value=ww*hh*(1-Math.min(.5,dist*.6))*Math.min(1,ww/hh*2.5);if(value>score){score=value;best=[l,t,r,b]}}if(x<w)stack.push(x)}}
  if(!best)return null;const inset=Math.max(2,Math.round(Math.min(best[2]-best[0],best[3]-best[1])*.045));const rect=[best[0]+inset,best[1]+inset,best[2]-inset,best[3]-inset];if(rect[2]-rect[0]<10||rect[3]-rect[1]<10)return null;return {pixels,rect,color,coverage}
@@ -77,7 +77,7 @@ function interiorInk(data,w,h,seed){
 }
 // Compare the recognised text rectangle with independently detected ink extents.
 // This is a geometry check, not a claim that OCR read every character correctly.
-function coversInk(boxes,ink){if(!ink||!boxes?.length)return false;const b=union(boxes),w=ink[2]-ink[0],h=ink[3]-ink[1];if(w<=0||h<=0)return false;const pad=Math.max(3,Math.min(w,h)*.08);return b[0]<=ink[0]+pad&&b[1]<=ink[1]+pad&&b[2]>=ink[2]-pad&&b[3]>=ink[3]-pad}
+function coversInk(boxes,ink){if(!ink||!boxes?.length)return false;const b=union(boxes),w=ink[2]-ink[0],h=ink[3]-ink[1];if(w<=0||h<=0)return false;const pad=Math.max(4,Math.min(w,h)*.12);return b[0]<=ink[0]+pad&&b[1]<=ink[1]+pad&&b[2]>=ink[2]-pad&&b[3]>=ink[3]-pad}
 // Treat missing lines in a speech bubble as unresolved rather than independently
 // translating them and erasing parts of the same speech bubble.
 function belongsToBubble(line,candidate){const a=line.box,b=candidate.crop;const x=(a[0]+a[2])/2,y=(a[1]+a[3])/2;return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&overlapSmall(a,b)>.6}
