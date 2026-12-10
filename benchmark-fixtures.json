@@ -1,0 +1,208 @@
+{
+  "schema": 1,
+  "provenance": "Original synthetic dialogue and author-drafted reference translations. Not taken from official manga editions; not independently validated.",
+  "examples": [
+    {
+      "id": "s1",
+      "language": "Japanese",
+      "source": "明日の朝、駅で待ってるよ。",
+      "refs": [
+        "I'll be waiting at the station tomorrow morning.",
+        "I'll wait for you at the station tomorrow morning."
+      ],
+      "style": "h",
+      "focus": "Time and place"
+    },
+    {
+      "id": "s2",
+      "language": "Japanese",
+      "source": "絶対に仲間を見捨てない。",
+      "refs": [
+        "I'll never abandon my friends.",
+        "I will never leave my companions behind."
+      ],
+      "style": "v",
+      "focus": "Negation"
+    },
+    {
+      "id": "s3",
+      "language": "Japanese",
+      "source": "誰が一番強いかで本気の喧嘩になった。",
+      "refs": [
+        "We got into a serious fight over who was the strongest.",
+        "They had a real fight over who was strongest."
+      ],
+      "style": "v",
+      "focus": "Implied subject"
+    },
+    {
+      "id": "s4",
+      "language": "Japanese",
+      "source": "ミナ、もう三時間も待ってるんだけど！",
+      "refs": [
+        "Mina, I've been waiting for three hours already!",
+        "Mina, I've been waiting three whole hours!"
+      ],
+      "style": "h",
+      "focus": "Name and duration"
+    },
+    {
+      "id": "s5",
+      "language": "Korean",
+      "source": "내일 아침에 역에서 기다릴게.",
+      "refs": [
+        "I'll wait at the station tomorrow morning.",
+        "I'll be waiting at the station tomorrow morning."
+      ],
+      "style": "h",
+      "focus": "Time and place"
+    },
+    {
+      "id": "s6",
+      "language": "Korean",
+      "source": "절대 친구를 버리지 않을 거야.",
+      "refs": [
+        "I'll never abandon my friend.",
+        "I'll never abandon my friends."
+      ],
+      "style": "h",
+      "focus": "Negation"
+    },
+    {
+      "id": "s7",
+      "language": "Korean",
+      "source": "누가 제일 센지 따지다가 진짜 싸웠어.",
+      "refs": [
+        "We got into a real fight arguing over who was the strongest.",
+        "They ended up fighting over who was strongest."
+      ],
+      "style": "h",
+      "focus": "Colloquial dialogue"
+    },
+    {
+      "id": "s8",
+      "language": "Korean",
+      "source": "민아야, 벌써 세 시간이나 기다렸어!",
+      "refs": [
+        "Mina, I've already waited three hours!",
+        "Mina, I've been waiting for three whole hours!"
+      ],
+      "style": "h",
+      "focus": "Name and duration"
+    },
+    {
+      "id": "s9",
+      "language": "Chinese",
+      "source": "明天早上我在车站等你。",
+      "refs": [
+        "I'll wait for you at the station tomorrow morning.",
+        "I'll be waiting for you at the station tomorrow morning."
+      ],
+      "style": "h",
+      "focus": "Time and place"
+    },
+    {
+      "id": "s10",
+      "language": "Chinese",
+      "source": "我绝对不会抛下伙伴。",
+      "refs": [
+        "I'll never abandon my companions.",
+        "I'll never leave my friends behind."
+      ],
+      "style": "v",
+      "focus": "Negation"
+    },
+    {
+      "id": "s11",
+      "language": "Chinese",
+      "source": "他们为了争谁最强，居然真的打起来了。",
+      "refs": [
+        "They actually got into a fight over who was strongest.",
+        "They really started fighting over who was the strongest."
+      ],
+      "style": "v",
+      "focus": "Causality"
+    },
+    {
+      "id": "s12",
+      "language": "Chinese",
+      "source": "米娜，我都等了三个小时了！",
+      "refs": [
+        "Mina, I've been waiting for three hours already!",
+        "Mina, I've already waited three hours!"
+      ],
+      "style": "h",
+      "focus": "Name and duration"
+    },
+    {
+      "id": "s13",
+      "language": "Traditional Chinese",
+      "source": "明天早上我在車站等你。",
+      "refs": [
+        "I'll wait for you at the station tomorrow morning.",
+        "I'll be waiting for you at the station tomorrow morning."
+      ],
+      "style": "h",
+      "focus": "Time and place"
+    },
+    {
+      "id": "s14",
+      "language": "Traditional Chinese",
+      "source": "我絕對不會拋下夥伴。",
+      "refs": [
+        "I'll never abandon my companions.",
+        "I'll never leave my friends behind."
+      ],
+      "style": "v",
+      "focus": "Negation"
+    },
+    {
+      "id": "s15",
+      "language": "Traditional Chinese",
+      "source": "他們為了爭誰最強，居然真的打起來了。",
+      "refs": [
+        "They actually got into a fight over who was strongest.",
+        "They really started fighting over who was the strongest."
+      ],
+      "style": "v",
+      "focus": "Causality"
+    },
+    {
+      "id": "s16",
+      "language": "Traditional Chinese",
+      "source": "米娜，我都等了三個小時了！",
+      "refs": [
+        "Mina, I've been waiting for three hours already!",
+        "Mina, I've already waited three hours!"
+      ],
+      "style": "h",
+      "focus": "Name and duration"
+    }
+  ],
+  "controls": [
+    {
+      "source": "誰が一番強いかで本気の喧嘩になった。",
+      "good": "We got into a serious fight over who was the strongest.",
+      "bad": "A new friend was discovered.",
+      "reason": "Unrelated meaning"
+    },
+    {
+      "source": "絶対に仲間を見捨てない。",
+      "good": "I'll never abandon my friends.",
+      "bad": "I'll abandon my friends.",
+      "reason": "Reversed negation"
+    },
+    {
+      "source": "ミナ、もう三時間も待ってるんだけど！",
+      "good": "Mina, I've been waiting for three hours already!",
+      "bad": "Mina, I've been waiting for five hours already!",
+      "reason": "Changed duration"
+    },
+    {
+      "source": "我昨天没去那里。",
+      "good": "I didn't go there.",
+      "bad": "I didn't went there.",
+      "reason": "Grammar error"
+    }
+  ]
+}
