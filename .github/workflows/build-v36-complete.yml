@@ -1,0 +1,30 @@
+name: Build V36 complete
+on:
+  push:
+    branches: [local-v36-complete]
+    paths: ['.github/workflows/build-v36-complete.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install all model files
+        run: node install-neural.mjs --art
+      - name: Verify readiness and archive
+        run: |
+          node -e 'const r=require("./neural/ready.json"); if(!r.ready||!r.manga||!r.paddle||!r.lama)process.exit(1)'
+          mkdir -p /tmp/package
+          zip -q -r -6 /tmp/package/Manga-Translator-V36-Complete.zip . -x '.git/*' '.github/*'
+          ls -lh /tmp/package/Manga-Translator-V36-Complete.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Manga-Translator-V36-Complete
+          path: /tmp/package/Manga-Translator-V36-Complete.zip
+          compression-level: 0
