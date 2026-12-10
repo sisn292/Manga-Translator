@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "provenance": "Replace with the title, chapter, page, publisher and reference translation source for your legally obtained images.",
+  "pages": [
+    {
+      "id": "page-1",
+      "language": "Japanese",
+      "image": "original-page.png",
+      "regions": [
+        {
+          "id": "bubble-1",
+          "box": [
+            100,
+            100,
+            350,
+            400
+          ],
+          "textBox": [
+            140,
+            140,
+            310,
+            360
+          ],
+          "source": "ここに原文を入力",
+          "refs": [
+            "Enter the corresponding English reference here."
+          ]
+        }
+      ]
+    }
+  ]
+}
