@@ -1,7 +1,7 @@
-name: Build V36 complete
+name: Build V36.1 complete
 on:
   push:
-    branches: [local-v36-complete]
+    branches: [local-v36-1-complete]
     paths: ['.github/workflows/build-v36-complete.yml']
   workflow_dispatch:
 permissions:
@@ -15,16 +15,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check JS syntax
+        run: |
+          for file in neural.js neural-client.js neural-worker.js local-engine.js reader.js; do node --check "$file"; done
       - name: Install all model files
         run: node install-neural.mjs --art
-      - name: Verify readiness and archive
+      - name: Verify and stage extension
         run: |
           node -e 'const r=require("./neural/ready.json"); if(!r.ready||!r.manga||!r.paddle||!r.lama)process.exit(1)'
-          mkdir -p /tmp/package
-          zip -q -r -6 /tmp/package/Manga-Translator-V36-Complete.zip . -x '.git/*' '.github/*'
-          ls -lh /tmp/package/Manga-Translator-V36-Complete.zip
+          mkdir -p /tmp/complete
+          rsync -a --exclude=.git --exclude=.github ./ /tmp/complete/
+          test -f /tmp/complete/manifest.json
       - uses: actions/upload-artifact@v4
         with:
-          name: Manga-Translator-V36-Complete
-          path: /tmp/package/Manga-Translator-V36-Complete.zip
-          compression-level: 0
+          name: Manga-Translator-V36.1-Complete
+          path: /tmp/complete/
+          compression-level: 6
