@@ -7,7 +7,7 @@ chrome.runtime.onMessage.addListener((m,sender,reply)=>{if(sender.id!==chrome.ru
  const key='reader:'+sender.tab.id;const cfg=m.data?.config;
  if(!m.data?.auto||!cfg){await chrome.storage.session.remove(key);return {saved:false}}
  if(!['Auto','Japanese','Korean','Chinese','Traditional Chinese'].includes(cfg.source))throw Error('Invalid source language.');
- await chrome.storage.session.set({[key]:{origin:new URL(sender.tab.url).origin,config:{source:cfg.source,target:'English',model:'local-ocr',auto:true,context:cfg.context!==false,glossary:''}}});return {saved:true}
+ await chrome.storage.session.set({[key]:{origin:new URL(sender.tab.url).origin,config:{source:cfg.source,target:'English',model:'local-ocr',auto:true,context:cfg.context!==false,mode:cfg.mode==='fast'?'fast':'quality',glossary:''}}});return {saved:true}
  }if(m.op==='learn'){
  if(!sender.tab||!/^https?:/.test(sender.tab.url||''))throw Error('Save corrections from the manga reader.');
  const pair=m.data?.pair,source=m.data?.source,translation=m.data?.translation;if(!['ja','ko','zh','zh-Hant'].includes(pair)||typeof source!=='string'||source.length<1||source.length>500||!/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]/u.test(source)||typeof translation!=='string'||translation.length>500||!/[A-Za-z]/.test(translation)||/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]/u.test(translation))throw Error('Enter a valid English correction.');
