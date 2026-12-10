@@ -59,6 +59,31 @@ function textGroups(lines,source,w,h){
 }
 function sameReading(a,b){const n=x=>String(x||'').normalize('NFKC').replace(/[\s\p{P}]/gu,'');const A=n(a),B=n(b);return A.length>=2&&A===B}
 
+// Rectangular narration frames: pair outer horizontal edges and verify both sides.
+function rectangleBlocks(data,w,h){
+ if(w*h>4000000||data.length!==w*h*4)return [];const dark=new Uint8Array(w*h),segments=[];for(let i=0;i<dark.length;i++){const k=i*4;dark[i]=(.299*data[k]+.587*data[k+1]+.114*data[k+2])<130?1:0}
+ for(let y=1;y<h-1;y++){let start=-1,last=-1;const flush=()=>{if(start>=0&&last-start>=20&&last-start<w*.55)segments.push([start,y,last+1]);start=last=-1};for(let x=1;x<w-1;x++){if(dark[y*w+x]){if(start<0)start=x;last=x}else if(last>=0&&x-last>2)flush()}flush()}if(segments.length>18000)return [];
+ const out=[];let pairs=0;for(let i=0;i<segments.length;i++){const [x,y,r]=segments[i],ww=r-x;for(let j=i+1;j<segments.length;j++){if(++pairs>1800000)return out;const [a,b,z]=segments[j],hh=b-y;if(hh>Math.min(h*.72,ww*10))break;if(hh<22||Math.abs(a-x)>Math.max(3,ww*.06)||Math.abs(z-r)>Math.max(3,ww*.06)||ww*hh>w*h*.24)continue;
+ const left=Math.round((a+x)/2),right=Math.round((r+z)/2)-1;let edges=0;for(let yy=y;yy<=b;yy++)for(const xx of [left,right]){let hit=false;for(let dx=-2;dx<=2;dx++)if(xx+dx>=0&&xx+dx<w&&dark[yy*w+xx+dx])hit=true;if(hit)edges++}if(edges/(2*(hh+1))<.83)continue;
+ const box=[left+3,y+3,right-2,b-2];if(!validOCRBox(box,14)||out.some(o=>iou(o.crop,box)>.7))continue;
+ const [lx,ty,rx,by]=box,cw=rx-lx,ch=by-ty,area=cw*ch;let light=0,ink=0;const rules=[];
+ for(let xx=lx;xx<rx;xx++){let n=0;for(let yy=ty;yy<by;yy++)if(dark[yy*w+xx])n++;if(n/ch>.81)rules.push(xx-lx)}
+ if(rules.length>cw*.18)continue;const ruleSet=new Set(rules);let minx=cw,miny=ch,maxx=-1,maxy=-1;
+ for(let yy=ty;yy<by;yy++)for(let xx=lx;xx<rx;xx++){const k=(yy*w+xx)*4,v=.299*data[k]+.587*data[k+1]+.114*data[k+2];if(v>185)light++;if(dark[yy*w+xx]&&!ruleSet.has(xx-lx)){ink++;minx=Math.min(minx,xx-lx);maxx=Math.max(maxx,xx-lx);miny=Math.min(miny,yy-ty);maxy=Math.max(maxy,yy-ty)}}
+ if(light/area<.72||ink/area<.003||ink/area>.26||maxx-minx<4||maxy-miny<8)continue;
+ out.push({crop:box,box,ink:[lx+minx,ty+miny,lx+maxx+1,ty+maxy+1],rectangle:true,rules,fill:light/area,inkDensity:ink/area});if(out.length>=80)return out;break
+ }}return out
+}
+function rectanglePaper(data,w,h,rules=[]){
+ const n=w*h;if(n<100||data.length!==n*4)return null;const excluded=new Set(rules),bins=new Map();
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(excluded.has(x))continue;const k=(y*w+x)*4,r=data[k],g=data[k+1],b=data[k+2];if(.299*r+.587*g+.114*b<180)continue;const key=(r>>4)*256+(g>>4)*16+(b>>4),v=bins.get(key)||[0,0,0,0];v[0]++;v[1]+=r;v[2]+=g;v[3]+=b;bins.set(key,v)}
+ const top=[...bins.values()].sort((a,b)=>b[0]-a[0])[0];if(!top||top[0]<n*.5)return null;const rgb=top.slice(1).map(v=>Math.round(v/top[0]));let paper=0,foreign=0,ink=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=(y*w+x)*4;if(excluded.has(x))continue;const d=Math.max(...rgb.map((v,i)=>Math.abs(data[k+i]-v))),lum=.299*data[k]+.587*data[k+1]+.114*data[k+2];if(d<=27)paper++;else if(lum<170)ink++;else foreign++}
+ if(paper/n<.70||foreign/n>.045||ink/n<.003||ink/n>.25)return null;const out=new Uint8ClampedArray(data.length);for(let k=0;k<out.length;k+=4){out[k]=rgb[0];out[k+1]=rgb[1];out[k+2]=rgb[2];out[k+3]=255}return out
+}
+function blockOwner(blocks,box){const x=(box[0]+box[2])/2,y=(box[1]+box[3])/2;return blocks.filter(p=>x>=p.crop[0]&&x<=p.crop[2]&&y>=p.crop[1]&&y<=p.crop[3]&&overlapSmall(p.crop,box)>.70).sort((a,b)=>(a.crop[2]-a.crop[0])*(a.crop[3]-a.crop[1])-(b.crop[2]-b.crop[0])*(b.crop[3]-b.crop[1]))[0]||null}
+function wholeBlockReading(raw,source,ink,geometry,expected=0){const a=accept(raw,source,false);if(!a||!coversInk(geometry,ink))return false;const n=scriptCount(a.text);return expected<4?n>=1:n>=Math.ceil(expected*.65)}
+
 function safePatch(data,w,h){const n=w*h;let white=0,dark=0,sum=0;for(let k=0;k<data.length;k+=4){const lo=Math.min(data[k],data[k+1],data[k+2]),hi=Math.max(data[k],data[k+1],data[k+2]);if(lo>215&&hi-lo<22){white++;sum+=lo}if(hi<145)dark++}if(white/n<.70||dark/n<.003||dark/n>.27)return flatColorPatch(data,w,h);const v=Math.round(sum/white);const out=new Uint8ClampedArray(data);for(let k=0;k<out.length;k+=4){if(Math.max(out[k],out[k+1],out[k+2])-Math.min(out[k],out[k+1],out[k+2])<30){out[k]=out[k+1]=out[k+2]=v}}return out}
 function union(boxes){return [Math.min(...boxes.map(b=>b[0])),Math.min(...boxes.map(b=>b[1])),Math.max(...boxes.map(b=>b[2])),Math.max(...boxes.map(b=>b[3]))]}
 function padBox(b,w,h){const p=Math.max(3,Math.round(Math.min(b[2]-b[0],b[3]-b[1])*.14));return [Math.max(0,Math.floor(b[0]-p)),Math.max(0,Math.floor(b[1]-p)),Math.min(w,Math.ceil(b[2]+p)),Math.min(h,Math.ceil(b[3]+p))]}
@@ -242,5 +267,5 @@ function coversInk(boxes,ink){if(!ink||!boxes?.length)return false;const b=union
 // Treat missing lines in a speech bubble as unresolved rather than independently
 // translating them and erasing parts of the same speech bubble.
 function belongsToBubble(line,candidate){const a=line.box,b=candidate.crop;const x=(a[0]+a[2])/2,y=(a[1]+a[3])/2;return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&overlapSmall(a,b)>.6}
-const MangaLogic={glyphRunProposals,textGroups,sameReading,flatColorPatch,luminancePixels,ocrPlausible,obviousEnglishGarbage,semanticWarnings,qualityWarnings,selectionGlyphCount,selectionReadingComplete,guidedWindows,completedShape,sourceVariant,polishEnglish,translationIssues,candidateScore,prioritizeCandidates,verticalColumns,horizontalRows,verticalGlyphs,validReflowReading,validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
+const MangaLogic={rectangleBlocks,rectanglePaper,blockOwner,wholeBlockReading,glyphRunProposals,textGroups,sameReading,flatColorPatch,luminancePixels,ocrPlausible,obviousEnglishGarbage,semanticWarnings,qualityWarnings,selectionGlyphCount,selectionReadingComplete,guidedWindows,completedShape,sourceVariant,polishEnglish,translationIssues,candidateScore,prioritizeCandidates,verticalColumns,horizontalRows,verticalGlyphs,validReflowReading,validOCRBox,allowLooseReading,coversInk,belongsToBubble,interiorInk,boxes,language,accept,validTranslation,iou,safePatch,union,padBox,overlapSmall,assemble,contextGroups,contextInput,contextOutput,formatEnglish,phraseKey,lookupPhrase,registerCorpus,lookupCorpus,balloonMask,recognitionScore,chooseReading,get exampleCount(){return dictionaryStats().total},generatedCounts,dialogueCounts,dictionaryStats};
 if(typeof module!=='undefined')module.exports=MangaLogic;
