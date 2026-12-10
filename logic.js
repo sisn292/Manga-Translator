@@ -73,7 +73,7 @@ function interiorInk(data,w,h,seed){
  head=tail=0;const push=i=>{if(!mask[i]&&!outside[i]){outside[i]=1;q[tail++]=i}};for(let x=0;x<w;x++){push(x);push((h-1)*w+x)}for(let y=0;y<h;y++){push(y*w);push(y*w+w-1)}while(head<tail){for(const j of neighbors(q[head++]))if(j>=0)push(j)}
  const components=[];for(let i=0;i<n;i++){if(mask[i]||outside[i]||seen[i])continue;head=0;tail=1;q[0]=i;seen[i]=1;let x0=w,y0=h,x1=0,y1=0,dark=0;while(head<tail){const k=q[head++],x=k%w,y=(k/w)|0;x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);if(Math.min(data[k*4],data[k*4+1],data[k*4+2])<165)dark++;for(const j of neighbors(k))if(j>=0&&!mask[j]&&!outside[j]&&!seen[j]){seen[j]=1;q[tail++]=j}}
  if(tail>area*.075)return null;if(dark>=2)components.push([x0,y0,x1+1,y1+1])}
- if(!components.length||components.length>250)return null;const b=union(components),bw=b[2]-b[0],bh=b[3]-b[1];if(bw<3||bh<3||bw*bh>n*.66)return null;return padBox(b,w,h)
+ if(!components.length||components.length>250)return null;const b=union(components),bw=b[2]-b[0],bh=b[3]-b[1];if(bw<3||bh<3||bw*bh>n*.66)return null;return b
 }
 // Compare the recognised text rectangle with independently detected ink extents.
 // This is a geometry check, not a claim that OCR read every character correctly.
