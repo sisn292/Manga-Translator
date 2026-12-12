@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sea Breeze · Manga Translator sample</title>
+<style>
+*{box-sizing:border-box}html{background:#eeebe6;color:#232132;font-family:system-ui,sans-serif}body{margin:0}main{width:min(960px,calc(100vw - 315px));margin:0 0 0 22px}header,footer,.pages{display:flex;align-items:center;justify-content:space-between;gap:12px}header{height:80px}
+h1{font:italic bold 31px Georgia,serif;letter-spacing:-1.3px;margin:0}h1 span{font:600 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:1.4px;padding-left:16px;color:#726f72}
+img{width:100%;display:block;border:2px solid #222031;box-shadow:0 6px 14px #40281e0c}
+button{cursor:pointer;font:600 15px system-ui;color:inherit;background:transparent;border:1px solid #aba8a2;border-radius:50%;width:35px;height:35px}button:hover{background:white}
+.pages{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}footer{font-size:13px;color:#605c68;height:70px}footer a{color:inherit;font-weight:600;text-underline-offset:4px}
+@media(max-width:870px){main{margin:auto;width:95%}h1 span{display:none}}
+</style></head><body>
+<main><header><h1>Sea Breeze<span>潮風 &nbsp; / &nbsp; Chapter 01</span></h1><div class="pages"><button aria-label="Previous page">←</button><span id="number">01 &nbsp; / &nbsp; 02</span><button aria-label="Next page">→</button></div></header>
+<img id="page" src="chapter0.png" alt="A courier and her cat on a bicycle by the sea. Two Japanese speech balloons." lang="ja">
+<footer><span>Original sample comic &nbsp; · &nbsp; Japanese</span><a href="./index.html">Reading guide</a></footer></main>
+<script>let page=0;function turn(){page=1-page;document.getElementById('number').textContent='0'+(page+1)+'  /  02';document.getElementById('page').src='chapter'+page+'.png'}document.querySelectorAll('button').forEach(b=>b.onclick=turn);</script>
+</body></html>
