@@ -1,0 +1,35 @@
+{
+  "dialogue": {
+    "v49": {
+      "samples": 1586,
+      "nonempty": 1539,
+      "chrf": 31.1729957095827,
+      "comet_x100": 70.73825550973791,
+      "predictions_sha256": "6989348d73f851ca039e3044838b26913034b17c77306eef87e6d3f51f6c7f28"
+    },
+    "v50": {
+      "samples": 1586,
+      "nonempty": 1539,
+      "chrf": 31.1729957095827,
+      "comet_x100": 70.73825550973791,
+      "predictions_sha256": "6989348d73f851ca039e3044838b26913034b17c77306eef87e6d3f51f6c7f28"
+    }
+  },
+  "images": {
+    "v49": {
+      "samples": 73,
+      "nonempty": 70,
+      "chrf": 30.494014853468403,
+      "comet_x100": 68.49212140253145,
+      "predictions_sha256": "ad330df2d1d71e9cef4b37434f2483e8539d35e9d24a16913d5daf7560d57b92"
+    },
+    "v50": {
+      "samples": 73,
+      "nonempty": 70,
+      "chrf": 30.494014853468403,
+      "comet_x100": 68.49212156583185,
+      "predictions_sha256": "ad330df2d1d71e9cef4b37434f2483e8539d35e9d24a16913d5daf7560d57b92"
+    }
+  },
+  "metric": "SacreBLEU CHRF() and Unbabel/wmt22-comet-da FP32 x 100. Equal text hypotheses share the COMET evaluation. No empty outputs removed."
+}

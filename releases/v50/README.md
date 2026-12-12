@@ -16,3 +16,7 @@ The source view includes the editable extension files and notices. Larger unmodi
 The artwork in the sample comic is original generated artwork with separately typeset dialogue. The screenshots use the working popup and reader in a Chrome Headless Shell fixture with a simulated extension messaging bridge. Real local models produced the displayed English.
 
 Before public release, finish desktop Chrome install, update, capture and removal tests and verify source availability for the supplied translation runtime.
+
+## Release checks
+
+Read the [test report](Release-and-Testing-Report.md) and [third-party licensing review](Third-Party-Licensing.md) before distributing this build. The [score comparison](quality.json) uses all 1,586 reference pairs. The assets directory includes text-free promotional alternatives for the store.
