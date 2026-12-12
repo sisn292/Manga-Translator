@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manga Translator</title><link rel="stylesheet" href="popup.css"></head><body>
+<header><img src="icon48.png" width="44" height="44" alt=""><h1>Manga Translator</h1><span class="badge"><i></i>Offline</span></header>
+<main>
+<div class="route"><label>Read from<select id="source"><option value="Auto">Auto-detect</option><option>Japanese</option><option>Korean</option><option value="Chinese">Simplified Chinese</option><option>Traditional Chinese</option></select></label>
+<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg>
+<div>Translate to<strong>English</strong></div></div>
+<button class="launch" id="launch"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true"><path d="M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3m-8 0H5q-2 0-2-2v-3M7 9h10M7 14h7"/></svg><span id="action">Translate visible</span></button>
+<p id="status" role="status">Follows new pages on this site until you pause.</p>
+<details id="guide" open><summary>How to read</summary>
+<ol><li>Open a comic on a website and choose its language.</li><li>Press <b>Translate visible</b>. Scroll or turn the page as usual.</li><li>Hold <kbd>O</kbd> for the original. Click a translation to edit it.</li></ol>
+<p class="notice">When started, the reader can capture the whole visible tab to find page changes or crop a bubble. Images and translations stay on your device.</p></details>
+<details id="prefs"><summary>Reading settings</summary>
+<label class="check"><input id="context" type="checkbox" checked>Use nearby dialogue for context</label>
+<p id="learn-count"></p><button id="forget" type="button">Clear saved corrections</button>
+<p>Use <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd> to open or close the reader.</p></details>
+</main><footer><span>No account or downloads needed</span><a href="privacy.html" target="_blank" rel="noopener">Privacy</a></footer>
+<script src="popup.js"></script></body></html>

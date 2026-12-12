@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "Manga Translator",
+  "version": "0.50.0",
+  "description": "Translate Japanese, Korean and Chinese comics into English in their speech bubbles. OCR and translation run on your device.",
+  "minimum_chrome_version": "138",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "offscreen"
+  ],
+  "action": {
+    "default_title": "Manga Translator",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'self'; worker-src 'self'; base-uri 'none'; frame-src 'none'; form-action 'none'"
+  },
+  "commands": {
+    "toggle-reading": {
+      "suggested_key": {
+        "default": "Alt+Shift+M"
+      },
+      "description": "Open or close Manga Translator on this tab"
+    }
+  },
+  "version_name": "V50"
+}

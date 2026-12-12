@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Manga Translator V50 · Join downloads</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:clamp(16px,6vw,76px) 16px;background:#eff3f0;color:#142e26;font:16px/1.55 system-ui,sans-serif}
+main{background:#fffefa;border:1px solid #cddbd4;max-width:630px;margin:0 auto;padding:clamp(20px,5vw,40px);border-radius:18px;box-shadow:0 12px 36px #1433220c}
+header{font-size:13px;font-weight:700;letter-spacing:1.6px;color:#17664e;text-transform:uppercase}
+h1{font-size:clamp(23px,5vw,32px);line-height:1.14;letter-spacing:-.03em;margin:14px 0}
+p{margin:12px 0} #tray{border:2px dashed #aec6ba;border-radius:12px;margin:24px 0 14px;background:#f5f8f5;padding:22px 12px;text-align:center}
+#tray.over{border-color:#0d624c;background:#deeee6}
+button,a{color:white;font:inherit;font-weight:650;border:0;border-radius:9px;cursor:pointer;display:inline-block;text-decoration:none;background:#16644d;padding:11px 22px}
+button:hover,a:hover{background:#0a4836}button:disabled{opacity:.6;cursor:progress}
+small{display:block;color:#4c655a;font-size:14px;margin-top:8px}
+ol{display:grid;grid-template-columns:repeat(8,1fr);list-style:none;margin:0;padding:0;gap:5px}
+li{padding:7px 0;border-radius:6px;background:#edf0ec;color:#465c54;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+li.good{background:#cfeadd;color:#124e39}li.bad{background:#ffe4df;color:#891a0e}
+#status{font-weight:600;margin-bottom:4px}#warn{color:#972d16}#download{margin:18px 0 0}
+footer{margin-top:24px;padding-top:14px;border-top:1px solid #d9e0da;color:#456054;font-size:14px}
+[hidden]{display:none}
+</style>
+</head>
+<body><main>
+<header>Manga Translator &nbsp; / &nbsp; V50</header>
+<h1>Join the release files</h1>
+<p>Open the <strong>package</strong> folder next to this file and select all 58 numbered files together. Use Ctrl+A on Windows or Command+A on Mac.</p>
+<section id="tray"><button id="choose" type="button">Choose release files</button><input hidden type="file" id="files" multiple><small>Or drag the files here. Everything stays on your computer.</small></section>
+<ol id="parts" aria-label="Parts 1 to 58"></ol>
+<p id="status" role="status" aria-live="polite">Waiting for all 58 parts.</p>
+<small id="warn" role="alert"></small>
+<div id="download" hidden><a id="save" download="Manga-Translator-V50.zip">Save complete ZIP · 391 MB</a>
+<p>Extract the saved ZIP into a new folder. Open <strong>chrome://extensions</strong> and enable <strong>Developer mode</strong>. Click <strong>Load unpacked</strong> and select the folder containing <strong>manifest.json</strong>.</p></div>
+<footer>Each part is checked against the original V50 release using SHA-256. No accounts, uploads or installations are needed to join the files.</footer>
+</main>
+<script>
+'use strict';
+const specs=[{"name": "V50.001", "size": 6750000, "sha": "0558eb60fb00851915edb17174b39ddb1b10d9f406c0d44b0f68d65a48ebd357"}, {"name": "V50.002", "size": 6750000, "sha": "11d667d07ab4692b6be6520943f2f459c8d103e9e0ffbb7f7b07ebe31292fa78"}, {"name": "V50.003", "size": 6750000, "sha": "2a49e66a6c2e1dbfff62d7d9fb9f7b88278a5192919c7683d37b8300956aecfa"}, {"name": "V50.004", "size": 6750000, "sha": "d39359bc35ef44e8da0ff953ea0a0866d31b704001e7924ec4203a00ac6a7364"}, {"name": "V50.005", "size": 6750000, "sha": "33801792a5355b7ef375a840085c65d4e3cdde7b8e44b9ca7bd982ded4959946"}, {"name": "V50.006", "size": 6750000, "sha": "8bd01ac7ec6d51135f080f81fedd9e4aec90df8eb4fef7dc325dd6c0239a245e"}, {"name": "V50.007", "size": 6750000, "sha": "dc487ae7ab6eb4f26234261d83582b67d10a25e3d10fe5ec55c465083cf13641"}, {"name": "V50.008", "size": 6750000, "sha": "88e14452fa624310a35a25ec8921f27d1e6b8627c2d2c413ec1d32ca65073c8e"}, {"name": "V50.009", "size": 6750000, "sha": "c22fae8bc765fdbf4998d49d137a5fed99cbea4efcf79a9cf9428046b8990195"}, {"name": "V50.010", "size": 6750000, "sha": "a022104bbe0d92fd49aec8c437025fc687225e071de0059fec939162248c2ae8"}, {"name": "V50.011", "size": 6750000, "sha": "cd5ce6b374daa977b05e05f0bf1afd182c4c389f6de3be120fb03531410ad503"}, {"name": "V50.012", "size": 6750000, "sha": "b9c1df47caab4296b43cb99d994dea4f89fb0557691e07694afebec1d9bbb04f"}, {"name": "V50.013", "size": 6750000, "sha": "bc977ac1f2e325752469658b1c27e4f2faba35e09dc6ebb9563057176f1ffa5e"}, {"name": "V50.014", "size": 6750000, "sha": "dc181d6cc5a1f70d6d221d771e3b1f721f02aa6a3a81a7000760cc0ac9e394a0"}, {"name": "V50.015", "size": 6750000, "sha": "3e413fe72202d2018261fd0b631b11bd832fffcf7cdc5c3cb6aafd7702b1ff78"}, {"name": "V50.016", "size": 6750000, "sha": "3e2367957694882d37ed45f26dcd552242453a2148623a0f07a6545dce4c2de7"}, {"name": "V50.017", "size": 6750000, "sha": "78e7294677af5b5d1f2c3e53a99ca58105712f9d8154b4d53d4c3f27b22b3071"}, {"name": "V50.018", "size": 6750000, "sha": "521a8fa5038cb66cfffc430491c0807798277c1de0851d2d730fc9e137059451"}, {"name": "V50.019", "size": 6750000, "sha": "b8e1632ca0ea453e1e829747381fd802b9c8c3a93acb9dafe940d8966c2871f8"}, {"name": "V50.020", "size": 6750000, "sha": "dcacfd11b3f9731657fa741da81b21a8594f97e46a1ef9a1d27644683051fbf2"}, {"name": "V50.021", "size": 6750000, "sha": "ae3aace9d7798d87e8255dbdfc0f3a3388204856328bf516beb88f5cccbd3dd5"}, {"name": "V50.022", "size": 6750000, "sha": "06d1e9b5cee25a4eceb3d22055012ca847199aad0e28fde5a51389677935c39e"}, {"name": "V50.023", "size": 6750000, "sha": "0fc8ea3c07150590331320fb414c27ce69e2c5e4418ff77d896325ae9f5be767"}, {"name": "V50.024", "size": 6750000, "sha": "41396f2013524bd174e8b77cd9c58df30e7d1e2ecbec454a2308e44327a24b61"}, {"name": "V50.025", "size": 6750000, "sha": "577afa8dbd9f08cc2fc094ec91e729320ebb8cb45d9b008f86a483bedc9d6ff0"}, {"name": "V50.026", "size": 6750000, "sha": "80e0837b2cdec563981e46ff265e2041cc296eb7047575f9647ebdf3e6022c3c"}, {"name": "V50.027", "size": 6750000, "sha": "6c3c9afade4617fd8173c305054f516f83f9e0c494ea23131d05cd3b60177313"}, {"name": "V50.028", "size": 6750000, "sha": "dac198cf8efeeeca25507e3ac8b17c7e250ca4c433f659a485952d179802523b"}, {"name": "V50.029", "size": 6750000, "sha": "4518cd31039ce623c1af04ddfb70cbf0f7955035aa65ac31b4b4e7edd58c6b4c"}, {"name": "V50.030", "size": 6750000, "sha": "9ada0ae0313d78443d3042e0b8390984ece084abf75c969d28dfa44bde0870a9"}, {"name": "V50.031", "size": 6750000, "sha": "ca3de91d03e2e82b9bc8177c2d317e3c5260e3d81b6df8fade31d22aee103b44"}, {"name": "V50.032", "size": 6750000, "sha": "7dbadda9e9c7a36d67ad50316589c8893d536cb68672aa47835ee965590f3600"}, {"name": "V50.033", "size": 6750000, "sha": "30346e792ed5b055e317a11e1ff312209d647f12b6970e7590aa17e227565540"}, {"name": "V50.034", "size": 6750000, "sha": "09c00876e282699138b8f6be83a82a74bf2a6b4eb174bb17d99a9b5a473cc41b"}, {"name": "V50.035", "size": 6750000, "sha": "574ec3e755cabbd639bf11ab38e6beee44ba7df3dc06251cdd8cd6c98badd523"}, {"name": "V50.036", "size": 6750000, "sha": "b1f296fd87081bd5b5f3f5cf510e901f98412df3ff80b654684538ed42662300"}, {"name": "V50.037", "size": 6750000, "sha": "30d59a44000a68c95a6be8af8afed7278da67a1f5ba5fa961273a9dcfa9898b1"}, {"name": "V50.038", "size": 6750000, "sha": "306a9c981e1d46753bc8a8182337779686437be5af704ade6cba422959e05c5f"}, {"name": "V50.039", "size": 6750000, "sha": "a5bccc8a89a777f966481f23f0a603afc982c5d921fda12e77b90157bcae9a1a"}, {"name": "V50.040", "size": 6750000, "sha": "21a670138ea2e37fb9b1301245aa5b5a8473ea74211f8e121fcd8abced309d64"}, {"name": "V50.041", "size": 6750000, "sha": "1ef4cf131a6f304698051a726ea1744bf6ed3d240456aca75db6a8bd1e7dcf3f"}, {"name": "V50.042", "size": 6750000, "sha": "325f3e972a38dbf5eaca6eac4119f6389f1c12f095572b3c7be1f5ce7803ee88"}, {"name": "V50.043", "size": 6750000, "sha": "525ce15f77a71c10b718a799f0126d8b21e7ad928f44c200b6c8acd612fd5ec6"}, {"name": "V50.044", "size": 6750000, "sha": "d395d11bfadf601e6090e60d31e784ed25dcf71ef2c37cfad9c86e87bbdc22a9"}, {"name": "V50.045", "size": 6750000, "sha": "b9dacd688fa45e5c11fc535f08b1b69de080a4dfc9dab602d8adce453be9e71b"}, {"name": "V50.046", "size": 6750000, "sha": "86c10316b56651523c047d964aad768fb9048ded234fc18a6ed7aff1d3f6e614"}, {"name": "V50.047", "size": 6750000, "sha": "176470dfa973a8b7e35d475e22c656e41b592fb9aeaa971a6b03319a63ead4a3"}, {"name": "V50.048", "size": 6750000, "sha": "dcf394da895cde6c1c0ee81a4a2ab8d3d0cd99d24b57fc8f1aa367fe4c2c9686"}, {"name": "V50.049", "size": 6750000, "sha": "b8de1e111709753323c907de66db73b811b786cf91935bae335d042213012382"}, {"name": "V50.050", "size": 6750000, "sha": "c75bef1ba0fc75a2b0fbfa42287083a33e022afe48cd5a4dc5a430f6f73ee445"}, {"name": "V50.051", "size": 6750000, "sha": "d8afb72b30f7e6ca94794e09a6fa75b408c05dd3daee0f8a6ca8d5c2542ba82a"}, {"name": "V50.052", "size": 6750000, "sha": "983adcba9e0cb9ce4892a9adfb8e5db1b0c5240cdef69cf034d7a72cc408b22f"}, {"name": "V50.053", "size": 6750000, "sha": "af492d9bafa8d735e18e05a3ea661dc4f580db63ddc98235b6b910a5276e2e0e"}, {"name": "V50.054", "size": 6750000, "sha": "1dac3ffa33291806c0dad6d2a334a30a44d53a79777a6f39d4a19b14692d9313"}, {"name": "V50.055", "size": 6750000, "sha": "9dbf5ebf54ed8638a64b18f12caa99b80ec60e9c0d4b681928c601404026a76b"}, {"name": "V50.056", "size": 6750000, "sha": "13d4703b4dbb6f23c682456c9922c4e55dd4e9840989aee4fbe08142e50d022e"}, {"name": "V50.057", "size": 6750000, "sha": "24e65fab8a95374b03f50da2c29a6a1403654fb3b56bc8996aaa908fd426dd6a"}, {"name": "V50.058", "size": 5810466, "sha": "bbfb60c6437caeff91be5d5933aee3c210f16227ef01adeef99feaa24c6e4a28"}];
+const byId=id=>document.getElementById(id);
+const out=byId('status'),warn=byId('warn'),input=byId('files'),tray=byId('tray'),pick=byId('choose'),save=byId('save');
+const labels=specs.map((s,i)=>{const el=document.createElement('li');el.textContent=i+1;el.title='Part '+(i+1)+' missing';byId('parts').append(el);return el;});
+const chunks=Array(58).fill(null);
+let busy=false;
+async function digest(part){
+ const hash=await crypto.subtle.digest('SHA-256',await part.arrayBuffer());
+ return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
+}
+async function add(file){
+ const head=new DataView(await file.slice(0,160).arrayBuffer());
+ let name=file.name,offset=0,stored=file.size;
+ if(!specs.some(s=>s.name===name)&&head.byteLength>=30&&head.getUint32(0,true)===0x04034b50){
+   const nameLength=head.getUint16(26,true);
+   if(nameLength>100||nameLength+30>head.byteLength||head.getUint16(8,true)!==0)throw Error('Choose the numbered package files.');
+   name=new TextDecoder().decode(new Uint8Array(head.buffer,30,nameLength));
+   offset=30+nameLength+head.getUint16(28,true);
+   stored=head.getUint32(18,true);
+ }
+ const i=specs.findIndex(s=>s.name===name);
+ if(i<0)throw Error('Unrecognized file. Select the numbered package files.');
+ if(chunks[i])return;
+ const meta=specs[i],label=labels[i];
+ out.textContent='Checking part '+(i+1)+' of 58…';
+ const body=file.slice(offset,offset+meta.size);
+ if(stored!==meta.size||body.size!==meta.size||await digest(body)!==meta.sha){
+   label.className='bad';label.title='Part '+(i+1)+' failed verification';
+   throw Error('Part '+(i+1)+' is incomplete or damaged. Download that part again.');
+ }
+ chunks[i]=body;label.className='good';label.textContent=(i+1)+' ✓';label.title='Part '+(i+1)+' verified';
+}
+async function join(list){
+ if(busy||!list.length||save.hasAttribute('href'))return;
+ busy=true;pick.disabled=true;warn.textContent='';
+ try{
+   if(!globalThis.crypto?.subtle)throw Error('Save the HTML file to your computer and open it directly in Chrome or Edge.');
+   const errors=new Set();
+   for(const file of list){try{await add(file)}catch(e){errors.add(e.message)}}
+   const missing=chunks.flatMap((v,i)=>v?[]:[i+1]);
+   if(missing.length){
+     out.textContent='Still needed — '+missing.join(', ');
+     warn.textContent=[...errors].join(' ');
+   }else{
+     const archive=new Blob(chunks,{type:'application/zip'});
+     if(archive.size!==390560466)throw Error('The final size is incorrect. Please reopen this page and try again.');
+     save.href=URL.createObjectURL(archive);
+     out.textContent='All 58 parts verified. Your ZIP is ready.';
+     byId('download').hidden=false;tray.hidden=true;
+   }
+ }catch(e){out.textContent='Could not finish joining.';warn.textContent=e.message}
+ finally{busy=false;pick.disabled=false;input.value=''}
+}
+pick.onclick=()=>input.click();
+input.onchange=()=>join(Array.from(input.files));
+document.addEventListener('dragover',e=>{e.preventDefault();tray.classList.add('over')});
+document.addEventListener('dragleave',()=>tray.classList.remove('over'));
+document.addEventListener('drop',e=>{e.preventDefault();tray.classList.remove('over');join(Array.from(e.dataTransfer.files))});
+</script>
+</body></html>

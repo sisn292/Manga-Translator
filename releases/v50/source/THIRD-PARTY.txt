@@ -1,0 +1,53 @@
+Manga Translator — bundled software and model notices
+
+Tesseract.js and Tesseract.js-core 5.1.1 are Apache-2.0. Language weights are the Apache-2.0 tesseract-ocr/tessdata_fast Japanese, Japanese vertical, Korean, Simplified Chinese, Simplified Chinese vertical, Traditional Chinese and Traditional Chinese vertical releases. Their license texts are in vendor/ and notices/. The browser code inherits the V36.2 worker termination patch and this release routes default paths to local files. Both compiled core files and the pre-patch worker distribution were verified against the npm 5.1.1 packages. Browser bundle dependency notices accompany the JavaScript files.
+https://github.com/naptha/tesseract.js
+https://github.com/naptha/tesseract.js-core
+https://github.com/tesseract-ocr/tessdata_fast
+
+ONNX Runtime Web 1.22.0, Microsoft Corporation, MIT. The runtime files used here are its WASM build. The MIT license and third-party notices are in notices/.
+https://github.com/microsoft/onnxruntime/tree/v1.22.0
+
+RT-DETR comic text and bubble detector, ogkalu, Apache-2.0.
+https://huggingface.co/ogkalu/comic-text-and-bubble-detector
+PaddleOCR PP-OCRv5 mobile recognition and Korean mobile recognition, PaddlePaddle, Apache-2.0. Character dictionaries were extracted from the supplied YAML.
+https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx
+https://huggingface.co/PaddlePaddle/korean_PP-OCRv5_mobile_rec_onnx
+Manga OCR, kha-white and ONNX Community, Apache-2.0. The encoder's signed convolution filter and zero point have been shifted equally to unsigned values to support the WASM kernel. The decoder and vocabulary are supplied by their publishers.
+https://huggingface.co/onnx-community/manga-ocr-base-ONNX
+https://huggingface.co/kha-white/manga-ocr-base
+LaMa, Roman Suvorov and contributors, ONNX export by Carve, Apache-2.0. Large floating-point weight arrays use 16-bit storage and are cast to 32-bit for inference. Model hashes for this distribution are in neural/ready.json. Apache-2.0 text is in vendor/lang/LICENSE.txt.
+https://huggingface.co/Carve/LaMa-ONNX
+https://github.com/advimman/lama
+
+Offline English translation uses Mozilla's Firefox Translations models. Each unmodified binary and vocabulary, publisher version, original source URL and SHA-256 are listed in translation/sources.json. The models are distributed under MPL-2.0. The license is in notices/Mozilla-models-MPL-2.0.txt.
+https://github.com/mozilla/translations
+
+The Bergamot engine is from @mkljczk/bergamot-translator 0.4.16, MPL-2.0. The package includes the generated JS and WASM. The readable browser adapter in translation/runtime/bergamot-browser.js omits the upstream Node compatibility layer and generic message dispatcher. Its modified source is that file. Corresponding engine source and build instructions are available at the revision below. The license is in notices/Bergamot-MPL-2.0.txt.
+https://codeberg.org/mkljczk/bergamot-translator/src/commit/be5fc207aa56a894ea258a6adc54464f737a7558
+https://github.com/browsermt/bergamot-translator
+
+Distribution and source availability for V50
+
+The packaged browser adapter is the source of our changes to Bergamot. It
+uses a configurable lexical shortlist, reduced worker workspace and small
+batches. The JS adapter and the Mozilla model files remain under MPL 2.0.
+To obtain the exact installed model files, extract the release ZIP and see
+translation/ and translation/sources.json. The upstream model registry and
+training tools are at https://github.com/mozilla/translations. The associated
+MPL engine source is available at the Codeberg revision above. Access the
+distribution and editable sources at https://github.com/sisn292/Manga-Translator.
+For assistance obtaining the corresponding source, contact the publisher
+through the support link on the extension listing.
+
+The two Tesseract.js bundles have local modifications. V50 removes the
+dynamic global fallback and the blob worker launcher, restricts worker URLs
+to the packaged origin, and retains the prior local paths and termination fix.
+The assembled Tesseract and Bergamot runtimes carry dependency notices in
+notices/Additional-dependencies.txt. This software is based in part on the
+work of the Independent JPEG Group. libjpeg, libpng, zlib, GIFLIB, LibTIFF,
+WebP, Leptonica, OpenLibm and other included or upstream build components
+are subject to their respective terms. See also the ONNX third-party notices.
+The supplemental list is conservative. It includes some build dependencies
+whose code may have been removed during linking. No external Moses prefix
+files or model evaluation datasets are included.
